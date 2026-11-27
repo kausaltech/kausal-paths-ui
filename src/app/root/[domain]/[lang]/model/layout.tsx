@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { cookies } from 'next/headers';
 
+import { isAssistantConfigured } from '@paths-assistant/server';
 import { NextIntlClientProvider } from 'next-intl';
 
 import { EDITOR_UI_LOCALE_COOKIE, resolveEditorUiLocale } from '@/common/editor-locale';
@@ -27,10 +28,13 @@ export default async function ModelEditorLayout({ children, params }: Props) {
   const cookieStore = await cookies();
   const uiLocale = resolveEditorUiLocale(cookieStore.get(EDITOR_UI_LOCALE_COOKIE)?.value, lang);
   const messages = await importLocales(uiLocale);
+  // Evaluated here, on the server, because the client cannot see the server's
+  // environment and the editor must not offer an assistant that cannot answer.
+  const assistantAvailable = isAssistantConfigured();
 
   return (
     <NextIntlClientProvider locale={uiLocale} messages={messages}>
-      <ModelEditorShell>{children}</ModelEditorShell>
+      <ModelEditorShell assistantAvailable={assistantAvailable}>{children}</ModelEditorShell>
     </NextIntlClientProvider>
   );
 }

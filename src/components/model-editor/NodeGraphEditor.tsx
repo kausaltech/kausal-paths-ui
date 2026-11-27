@@ -31,6 +31,7 @@ import type {
 import { NodeLayoutSource } from '@/common/__generated__/graphql';
 import { nodeFiltersVar } from '@/common/cache';
 import { useInstance } from '@/common/instance';
+import { useIsAssistantAvailable } from '@/features/assistant/availability';
 import DatasetDrawer from './DatasetDrawer';
 import ElkNode, {
   type ElkNodeType,
@@ -359,6 +360,7 @@ function FlowEditor(props: {
     () => new Set(visibleNodes.map((node) => node.id)),
     [visibleNodes]
   );
+  const assistantAvailable = useIsAssistantAvailable();
   const editorUi = useCreateEditorUiController({
     nodes: props.nodes,
     edges: props.edges,
@@ -688,7 +690,7 @@ function FlowEditor(props: {
               />
             </Box>
           </Box>
-          <AssistantIntegration />
+          {assistantAvailable && <AssistantIntegration />}
         </Box>
         <NodeCrudDialogs crud={crud} />
       </NodeGraphInteractionContext>

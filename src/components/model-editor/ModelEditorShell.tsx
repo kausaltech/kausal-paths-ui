@@ -14,6 +14,7 @@ import ModelEditorNav from '@/components/model-editor/ModelEditorNav';
 import StaleVersionNotice from '@/components/model-editor/StaleVersionNotice';
 import UserNav from '@/components/model-editor/UserNav';
 import { createEditorTheme } from '@/components/model-editor/theme';
+import { AssistantAvailabilityProvider } from '@/features/assistant/availability';
 
 /**
  * Client chrome for the model editor: the MUI theme, access gate, navigation
@@ -23,7 +24,13 @@ import { createEditorTheme } from '@/components/model-editor/theme';
  * because `createEditorTheme` is a function and can't cross the server/client
  * boundary as a prop.
  */
-export default function ModelEditorShell({ children }: { children: ReactNode }) {
+type Props = {
+  children: ReactNode;
+  /** Whether the server can serve the assistant; see `AssistantAvailabilityProvider`. */
+  assistantAvailable: boolean;
+};
+
+export default function ModelEditorShell({ children, assistantAvailable }: Props) {
   // The root layout sets `<html lang>` to the content locale from the URL, but
   // inside the editor the chrome is in the interface language (this subtree's
   // next-intl locale). Sync the document language to it so assistive tech and
@@ -40,28 +47,30 @@ export default function ModelEditorShell({ children }: { children: ReactNode }) 
   }, [locale]);
 
   return (
-    <ThemeProvider theme={createEditorTheme}>
-      <ScopedCssBaseline
-        sx={{
-          position: 'relative',
-          height: '100dvh',
-          width: '100%',
-          overflow: 'hidden',
-        }}
-      >
-        <EditorAccessGate
-          chrome={
-            <>
-              <ModelEditorNav />
-              <StaleVersionNotice />
-              <ConstraintViolationsNotice />
-            </>
-          }
+    <AssistantAvailabilityProvider value={assistantAvailable}>
+      <ThemeProvider theme={createEditorTheme}>
+        <ScopedCssBaseline
+          sx={{
+            position: 'relative',
+            height: '100dvh',
+            width: '100%',
+            overflow: 'hidden',
+          }}
         >
-          <Box sx={{ height: '100%', width: '100%', overflow: 'auto' }}>{children}</Box>
-        </EditorAccessGate>
-        <UserNav />
-      </ScopedCssBaseline>
-    </ThemeProvider>
+          <EditorAccessGate
+            chrome={
+              <>
+                <ModelEditorNav />
+                <StaleVersionNotice />
+                <ConstraintViolationsNotice />
+              </>
+            }
+          >
+            <Box sx={{ height: '100%', width: '100%', overflow: 'auto' }}>{children}</Box>
+          </EditorAccessGate>
+          <UserNav />
+        </ScopedCssBaseline>
+      </ThemeProvider>
+    </AssistantAvailabilityProvider>
   );
 }
