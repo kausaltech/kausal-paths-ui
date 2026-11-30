@@ -52,6 +52,9 @@ type Props = {
  * It changes the visitor's session, as the settings panel does, so the change applies on every
  * page. Reset returns only this panel's parameters to their defaults, not the visitor's other
  * settings.
+ *
+ * A panel may have graphs and no parameters; the graphs then follow the scenario the visitor has
+ * chosen, and the panel says nothing about settings.
  */
 export function ParameterPanelBlock({ block }: Props) {
   const { t } = useTranslation();
@@ -93,9 +96,11 @@ export function ParameterPanelBlock({ block }: Props) {
           {block.title}
         </Typography>
       )}
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        {t('parameter-panel-applies-everywhere')}
-      </Typography>
+      {parameters.length > 0 && (
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          {t('parameter-panel-applies-everywhere')}
+        </Typography>
+      )}
       <Stack spacing={2}>
         {parameters.map((param) => (
           <Box key={param.id}>
@@ -109,7 +114,7 @@ export function ParameterPanelBlock({ block }: Props) {
           </Box>
         ))}
       </Stack>
-      {block.showReset && (
+      {block.showReset && parameters.length > 0 && (
         <Button
           variant="outlined"
           size="small"
