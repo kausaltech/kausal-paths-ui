@@ -4,6 +4,11 @@
       "ActivateOrganizationResult",
       "OperationInfo"
     ],
+    "AddActionHookPayload": [
+      "ActionNode",
+      "Node",
+      "OperationInfo"
+    ],
     "AddInputPortPayload": [
       "InputPortType",
       "OperationInfo"
@@ -38,6 +43,10 @@
       "DatasetPortType",
       "OperationInfo"
     ],
+    "ClearInstanceGoalPayload": [
+      "InstanceType",
+      "OperationInfo"
+    ],
     "CompleteInvocationPayload": [
       "AssistantInvocationType",
       "OperationInfo"
@@ -49,6 +58,11 @@
     "CreateActionOnNodesPayload": [
       "ConstraintViolations",
       "CreateActionOnNodesResult",
+      "OperationInfo"
+    ],
+    "CreateActionPayload": [
+      "ConstraintViolations",
+      "CreateActionResult",
       "OperationInfo"
     ],
     "CreateDataPointCommentPayload": [
@@ -112,6 +126,11 @@
     "DatasetFinding": [
       "DatasetPlausibilityFinding",
       "DatasetValidationViolation"
+    ],
+    "DeleteActionHookPayload": [
+      "ActionNode",
+      "Node",
+      "OperationInfo"
     ],
     "DeleteDataPointsPayload": [
       "DeleteDataPointsResult",
@@ -277,6 +296,10 @@
     "SetInputPortBindingsPayload": [
       "ConstraintViolations",
       "ModelDeletePayload",
+      "OperationInfo"
+    ],
+    "SetInstanceGoalPayload": [
+      "InstanceType",
       "OperationInfo"
     ],
     "SetInstanceLockedPayload": [
