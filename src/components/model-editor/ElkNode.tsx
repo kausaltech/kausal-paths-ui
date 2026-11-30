@@ -18,6 +18,7 @@ import {
   Braces,
   Bullseye,
   Calculator,
+  ChatQuote,
   Compass,
   DashSquare,
   Database,
@@ -90,6 +91,7 @@ export type CategoryKey =
   | 'iterative'
   | 'cohort'
   | 'correction'
+  | 'argument'
   | 'generic'
   | 'unknown';
 
@@ -112,6 +114,8 @@ const CATEGORY_STYLES: Record<CategoryKey, StyleDef> = {
   iterative: { bg: '#f5f5f5', border: '#616161', Icon: ArrowRepeat, label: 'Iterative' },
   cohort: { bg: '#f5f5f5', border: '#6a1b9a', Icon: Diagram3, label: 'Cohort' },
   correction: { bg: '#f5f5f5', border: '#8e24aa', Icon: Compass, label: 'Correction' },
+  // Not a mechanism: an argument computes nothing, and the card should say so at a glance.
+  argument: { bg: '#fffde7', border: '#a1887f', Icon: ChatQuote, label: 'Argument' },
   generic: { bg: '#f5f5f5', border: '#757575', Icon: Bullseye, label: 'Generic' },
   unknown: { bg: '#f5f5f5', border: '#90a4ae', Icon: QuestionCircle, label: 'Node' },
 };
@@ -151,6 +155,8 @@ const CLASS_CATEGORY: Record<string, CategoryKey> = {
   // Aggregation patterns (nodes/generic.py)
   GenericNode: 'generic',
   ConstantNode: 'generic',
+  // nodes/argument.py
+  ArgumentNode: 'argument',
   ScenarioImpactNode: 'scenario',
   ActionWithHistoryNode: 'action',
   LeverNode: 'lever',
