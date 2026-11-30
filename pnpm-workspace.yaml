@@ -38,6 +38,8 @@ overrides:
   "@graphql-tools/utils@<12.0.1": "^12.0.3"
 peerDependencyRules:
   allowedVersions:
+    # AI SDK 7 adapts the v3 language model returned by this adapter.
+    "@openai-oauth/ai-sdk@2.0.0>ai": "7"
     react: "19"
     react-dom: "19"
     yargs: "17"
