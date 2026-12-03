@@ -148,7 +148,7 @@ export function RefreshPrompt() {
   const apolloClient = useApolloClient();
 
   function handleRefresh() {
-    void apolloClient.refetchQueries({ include: ['GetPage', 'GetNodeVisualizations'] });
+    void apolloClient.refetchQueries({ include: ['Page', 'NodeVisualizations', 'OutcomeNode'] });
     handleClose();
   }
 
