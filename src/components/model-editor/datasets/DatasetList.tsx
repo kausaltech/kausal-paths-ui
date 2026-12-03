@@ -55,6 +55,7 @@ import {
 import type { InstanceDatasetsQuery } from '@/common/__generated__/graphql';
 import { useInstance } from '@/common/instance';
 import GraphQLError from '@/components/common/GraphQLError';
+import { useIsDatasetContributor } from '../editorAccess';
 import { useEditorDateFormat } from '../useEditorDateFormat';
 import { useIsEditorReadOnly } from '../useIsEditorReadOnly';
 import { CreateDatasetDialog } from './CreateDatasetDialog';
@@ -71,6 +72,8 @@ type DatasetRowActionsProps = {
   onDuplicate: () => void;
   onDelete: () => void;
   canChange: boolean;
+  /** Whether the user may create datasets, which duplicating one does. */
+  canCreate: boolean;
   canDelete: boolean;
   isProtected: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -81,6 +84,7 @@ function DatasetRowActions({
   onDuplicate,
   onDelete,
   canChange,
+  canCreate,
   canDelete,
   isProtected,
   onOpenChange,
@@ -118,7 +122,7 @@ function DatasetRowActions({
           <ListItemIcon>{canChange ? <PencilSquare size={14} /> : <Eye size={14} />}</ListItemIcon>
           <ListItemText>{canChange ? t('datasets-edit') : t('common-view')}</ListItemText>
         </MenuItem>
-        {canChange && !isProtected && (
+        {canChange && canCreate && !isProtected && (
           <MenuItem onClick={wrap(onDuplicate)}>
             <ListItemIcon>
               <Files size={14} />
@@ -167,6 +171,9 @@ export default function DatasetList() {
   const t = useTranslations('model-editor');
   const df = useEditorDateFormat();
   const editorReadOnly = useIsEditorReadOnly();
+  // A dataset contributor edits the data of their datasets; creating, duplicating
+  // and deleting datasets stays with the instance's editors.
+  const isContributor = useIsDatasetContributor();
   const { data, loading, error } = useQuery(GET_INSTANCE_DATASETS, {
     fetchPolicy: 'cache-and-network',
   });
@@ -341,15 +348,22 @@ export default function DatasetList() {
           <Database size={22} />
           <Typography variant="h5">{t('datasets-title')}</Typography>
         </Stack>
-        <Button
-          variant="contained"
-          startIcon={<Plus />}
-          onClick={() => setCreateOpen(true)}
-          disabled={editorReadOnly}
-        >
-          {t('datasets-new-dataset')}
-        </Button>
+        {!isContributor && (
+          <Button
+            variant="contained"
+            startIcon={<Plus />}
+            onClick={() => setCreateOpen(true)}
+            disabled={editorReadOnly}
+          >
+            {t('datasets-new-dataset')}
+          </Button>
+        )}
       </Stack>
+      {isContributor && (
+        <Alert severity="info" sx={{ mb: 2 }}>
+          {t('datasets-contributor-notice')}
+        </Alert>
+      )}
       {data?.instance.editor === null && (
         <Alert severity="info" sx={{ mb: 2 }}>
           {t('datasets-editor-data-unavailable')}
@@ -579,7 +593,10 @@ export default function DatasetList() {
                   <DatasetRowActions
                     onOpen={() => router.push(`${base}/${encodeURIComponent(ds.id)}`)}
                     canChange={!editorReadOnly && ds.userPermissions?.change === true}
-                    canDelete={!editorReadOnly && ds.userPermissions?.delete === true}
+                    canCreate={!editorReadOnly && !isContributor}
+                    canDelete={
+                      !editorReadOnly && !isContributor && ds.userPermissions?.delete === true
+                    }
                     isProtected={!ds.isEditable}
                     onDuplicate={() => void handleDuplicate(ds)}
                     onDelete={() => openDelete(ds)}

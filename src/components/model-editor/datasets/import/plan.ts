@@ -317,12 +317,19 @@ export function collectTriageItems(
   return [...byKey.values()];
 }
 
-/** Default decision for a triage item: confirm a fuzzy suggestion, create for none. */
-export function defaultResolution(item: TriageItem): LabelResolution {
+/**
+ * Default decision for a triage item: confirm a fuzzy suggestion; for none,
+ * create a category, or discard the label if the user may not create categories
+ * (a dataset contributor changes data, not the model's dimensions).
+ */
+export function defaultResolution(
+  item: TriageItem,
+  { canCreateCategories }: { canCreateCategories: boolean }
+): LabelResolution {
   if (item.matchClass === 'fuzzy' && item.candidates[0]) {
     return { kind: 'existing', categoryUuid: item.candidates[0].uuid };
   }
-  return { kind: 'create' };
+  return canCreateCategories ? { kind: 'create' } : { kind: 'discard' };
 }
 
 /**

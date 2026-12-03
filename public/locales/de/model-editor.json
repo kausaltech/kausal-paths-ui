@@ -273,6 +273,7 @@
   "datasets-access-role-admin": "Darf bearbeiten und löschen",
   "datasets-access-add": "Zugriff geben",
   "datasets-access-remove": "Zugriff von {group} entfernen",
+  "datasets-contributor-notice": "Sie können die Datensätze bearbeiten, für die Ihre Gruppe Zugriff erhalten hat. Ihre Änderungen werden im Entwurf des Modells gespeichert und werden öffentlich, wenn ein Administrator des Modells sie veröffentlicht.",
   "dimensions-actions": "Aktionen",
   "dimensions-add-category": "Kategorie hinzufügen",
   "dimensions-back-to-dimensions": "Zurück zu den Dimensionen",

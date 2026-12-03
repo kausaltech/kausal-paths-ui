@@ -309,6 +309,7 @@
   "datasets-access-role-admin": "Can edit and delete",
   "datasets-access-add": "Give access",
   "datasets-access-remove": "Remove the access of {group}",
+  "datasets-contributor-notice": "You can edit the datasets your group has been given access to. Your changes are saved in the draft of the model and become public when an admin of the model publishes them.",
   "dimensions-actions": "Actions",
   "dimensions-add-category": "Add category",
   "dimensions-back-to-dimensions": "Back to dimensions",

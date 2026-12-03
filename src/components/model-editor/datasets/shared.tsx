@@ -28,6 +28,7 @@ import type {
   DataSourceFieldsFragment,
   DatasetSourceReferenceFieldsFragment,
 } from '@/common/__generated__/graphql';
+import { useIsDatasetContributor } from '../editorAccess';
 import { useEditorDateFormat } from '../useEditorDateFormat';
 
 export type SelectedCell = {
@@ -316,6 +317,9 @@ export function AttachSourceForm({
   onCreateDataSource: (input: CreateDataSourceInput) => Promise<DataSourceFieldsFragment>;
 }) {
   const t = useTranslations('model-editor');
+  // The instance's library of data sources is kept by its editors; a dataset
+  // contributor attaches sources from it but does not add to it.
+  const canDefineSources = !useIsDatasetContributor();
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<DataSourceFieldsFragment | null>(null);
   const [attaching, setAttaching] = useState(false);
@@ -396,16 +400,18 @@ export function AttachSourceForm({
               )}
               noOptionsText={t('datasets-no-data-sources-available')}
             />
-            <Button
-              size="small"
-              variant="text"
-              startIcon={<Plus />}
-              onClick={() => setDefineOpen(true)}
-              disabled={attaching}
-              sx={{ alignSelf: 'flex-start' }}
-            >
-              {t('datasets-define-new')}
-            </Button>
+            {canDefineSources && (
+              <Button
+                size="small"
+                variant="text"
+                startIcon={<Plus />}
+                onClick={() => setDefineOpen(true)}
+                disabled={attaching}
+                sx={{ alignSelf: 'flex-start' }}
+              >
+                {t('datasets-define-new')}
+              </Button>
+            )}
             {error && (
               <Alert severity="error" onClose={() => setError(null)}>
                 {error}

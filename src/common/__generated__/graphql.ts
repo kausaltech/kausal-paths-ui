@@ -256,6 +256,12 @@ export type EdgeTransformationInput =
   {   assignDimension: AssignDimensionInput; filterDimension?: never; }
   |  { assignDimension?: never;   filterDimension: FilterDimensionInput; };
 
+/** How much of the model editor the user may use: FULL is the whole editor; DATASETS, for a dataset contributor, is the datasets granted to them and the read-only context their editor needs. */
+export enum EditorAccess {
+  Datasets = 'DATASETS',
+  Full = 'FULL'
+}
+
 /** The categories of one dimension that an effect touches. */
 export type EffectCategoriesInput = {
   categoryIds: Array<string>;
@@ -933,7 +939,7 @@ export type DimensionalPlotFragment = { __typename: 'DimensionalFlowType', id: s
 export type ModelEditorAccessQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type ModelEditorAccessQuery = { __typename: 'Query', instance: { __typename: 'InstanceType', id: string, editor: { __typename: 'InstanceEditor' } | null } };
+export type ModelEditorAccessQuery = { __typename: 'Query', instance: { __typename: 'InstanceType', id: string, editor: { __typename: 'InstanceEditor', access: EditorAccess } | null } };
 
 export type EditorNodeSearchListQueryVariables = Exact<{ [key: string]: never; }>;
 

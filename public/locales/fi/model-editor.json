@@ -270,6 +270,7 @@
   "datasets-access-role-admin": "Saa muokata ja poistaa",
   "datasets-access-add": "Anna pääsy",
   "datasets-access-remove": "Poista ryhmän {group} pääsy",
+  "datasets-contributor-notice": "Voit muokata tietoaineistoja, joihin ryhmällesi on annettu pääsy. Muutoksesi tallentuvat mallin luonnokseen ja tulevat julkisiksi, kun mallin ylläpitäjä julkaisee ne.",
   "dimensions-actions": "Toiminnot",
   "dimensions-add-category": "Lisää luokka",
   "dimensions-back-to-dimensions": "Takaisin dimensioihin",

@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import type { Item } from '@glideapps/glide-data-grid';
 
 import type { DatasetDetailFieldsFragment } from '@/common/__generated__/graphql';
+import { useIsDatasetContributor } from '../../editorAccess';
 import {
   type ImportStagePayload,
   type PendingEdit,
@@ -52,6 +53,8 @@ export function useDatasetImport({
   filterPins,
   onStage,
 }: UseDatasetImportArgs): UseDatasetImportResult {
+  // A dataset contributor may not add categories; their unmatched labels are discarded.
+  const canCreateCategories = !useIsDatasetContributor();
   const [session, setSession] = useState<{
     matrix: string[][];
     detected: ReturnType<typeof detectDimensionalPaste>;
@@ -109,10 +112,10 @@ export function useDatasetImport({
       const stagedCategories: StagedCategory[] = [];
       for (const item of commit.triage) {
         const key = resolutionKey(item.dimensionId, item.label);
-        const res = commit.resolutions[key] ?? defaultResolution(item);
+        const res = commit.resolutions[key] ?? defaultResolution(item, { canCreateCategories });
         if (res.kind === 'existing') {
           uuidByKey.set(key, res.categoryUuid);
-        } else if (res.kind === 'discard') {
+        } else if (res.kind === 'discard' || !canCreateCategories) {
           uuidByKey.set(key, null);
         } else {
           const id = crypto.randomUUID();
@@ -208,7 +211,7 @@ export function useDatasetImport({
       onStage({ categories: stagedCategories, rows: stagedRows, edits, years: plan.newYears });
       setSession(null);
     },
-    [dataset, buildSchema, onStage]
+    [dataset, buildSchema, onStage, canCreateCategories]
   );
 
   return {
