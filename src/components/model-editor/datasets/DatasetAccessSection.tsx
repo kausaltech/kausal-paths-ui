@@ -132,7 +132,7 @@ export default function DatasetAccessSection({
   const refetchDataset = {
     refetchQueries: [GET_INSTANCE_DATASET],
     awaitRefetchQueries: true,
-  } as const;
+  };
   const [setRole] = useMutation(SET_DATASET_GROUP_ROLE, refetchDataset);
   const [removeRole] = useMutation(REMOVE_DATASET_GROUP_ROLE, refetchDataset);
 
