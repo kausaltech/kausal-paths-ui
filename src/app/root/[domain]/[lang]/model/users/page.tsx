@@ -41,6 +41,7 @@ import {
 } from '@/common/__generated__/graphql';
 import { useInstance } from '@/common/instance';
 import { useEditorDateFormat } from '@/components/model-editor/useEditorDateFormat';
+import PersonGroupsSection from '@/components/model-editor/users/PersonGroupsSection';
 import { useSession } from '@/lib/auth-client';
 
 const GET_INSTANCE_USERS: TypedDocumentNode<InstanceUsersQuery, InstanceUsersQueryVariables> = gql`
@@ -53,6 +54,7 @@ const GET_INSTANCE_USERS: TypedDocumentNode<InstanceUsersQuery, InstanceUsersQue
     }
     instance {
       id
+      viewerIsAdmin
       users {
         isOwner
         role
@@ -208,11 +210,9 @@ export default function InstanceUsersPage() {
   // member list" → "not an admin". Only an actual response (no error, instance
   // present) lets us interpret an empty list as a real signal.
   const loadSucceeded = !error && data?.instance != null;
-  // Backend returns `instance.users` only to instance admins, owners, and
-  // superusers; for everyone else it returns `[]`. Any instance with at least
-  // an owner produces a non-empty list, so `users.length === 0` after the
-  // first response is a reliable signal that the viewer isn't an admin.
-  const isAdminViewer = !loading && rawMembers.length > 0;
+  // Ask the backend rather than infer it from the member list: an instance
+  // can have no owner and no members, and a superuser still administers it.
+  const isAdminViewer = !loading && data?.instance?.viewerIsAdmin === true;
   const isMemberOfInstance =
     currentEmail !== null && rawMembers.some((m) => m.user.email.toLowerCase() === currentEmail);
   // If you can see the member list but aren't in it, you must be a superuser
@@ -583,6 +583,8 @@ export default function InstanceUsersPage() {
           </Stack>
         </Box>
       )}
+
+      <PersonGroupsSection />
 
       <Dialog open={inviteOpen} onClose={closeInvite} fullWidth maxWidth="xs">
         <DialogTitle>

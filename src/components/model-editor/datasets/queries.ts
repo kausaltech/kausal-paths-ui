@@ -155,6 +155,13 @@ export const DATASET_DETAIL_FIELDS = gql`
   fragment DatasetDetailFields on Dataset {
     id
     isEditable
+    groupGrants {
+      role
+      group {
+        id
+        name
+      }
+    }
     userPermissions {
       change
       delete

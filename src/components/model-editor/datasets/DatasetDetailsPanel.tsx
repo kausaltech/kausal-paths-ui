@@ -36,6 +36,7 @@ import type {
   DatasetSourceReferenceFieldsFragment,
 } from '@/common/__generated__/graphql';
 import { type ConnectedNode, ConnectedNodeChips } from './ConnectedNodeChips';
+import DatasetAccessSection from './DatasetAccessSection';
 import { MetricDialog, type MetricFormValues } from './MetricDialog';
 import { AttachSourceForm, SourceReferenceCard } from './shared';
 
@@ -594,6 +595,13 @@ export default function DatasetDetailsPanel({
           </Stack>
         )}
       </Paper>
+
+      <DatasetAccessSection
+        datasetId={dataset.id}
+        grants={dataset.groupGrants}
+        usersPageHref={`${modelEditorBase}/users`}
+        readOnly={readOnly}
+      />
 
       <MetricDialog
         open={metricDialogTarget !== null}

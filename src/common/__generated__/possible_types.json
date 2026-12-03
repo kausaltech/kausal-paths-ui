@@ -21,6 +21,10 @@
       "OperationInfo",
       "OutputPortType"
     ],
+    "AddPersonGroupMemberPayload": [
+      "OperationInfo",
+      "PersonGroup"
+    ],
     "AddUserToInstancePayload": [
       "OperationInfo",
       "User",
@@ -114,6 +118,10 @@
     "CreatePayload": [
       "OperationInfo",
       "Submission"
+    ],
+    "CreatePersonGroupPayload": [
+      "OperationInfo",
+      "PersonGroup"
     ],
     "CreateScenarioPayload": [
       "OperationInfo",
@@ -268,6 +276,14 @@
       "OperationInfo",
       "RemoveInventoryYearResult"
     ],
+    "RemovePersonGroupMemberPayload": [
+      "OperationInfo",
+      "PersonGroup"
+    ],
+    "RenamePersonGroupPayload": [
+      "OperationInfo",
+      "PersonGroup"
+    ],
     "RenameThreadPayload": [
       "AssistantThreadType",
       "OperationInfo"
@@ -286,6 +302,10 @@
     ],
     "SaveMessagePayload": [
       "AssistantMessageType",
+      "OperationInfo"
+    ],
+    "SetDatasetGroupRolePayload": [
+      "DatasetGroupGrant",
       "OperationInfo"
     ],
     "SetFormulaPayload": [
