@@ -8,6 +8,12 @@ jobs:
       NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
       PRIVATE_SUBMODULE_DEPLOY_KEY: ${{ secrets.PRIVATE_SUBMODULE_DEPLOY_KEY }}
 
+  unit-tests:
+    uses: ./.github/workflows/unit-tests.yaml
+    secrets:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+      PRIVATE_SUBMODULE_DEPLOY_KEY: ${{ secrets.PRIVATE_SUBMODULE_DEPLOY_KEY }}
+
   build:
     uses: kausaltech/github-actions/.github/workflows/build.yaml@main
     with:

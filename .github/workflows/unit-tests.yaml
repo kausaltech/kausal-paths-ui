@@ -1,0 +1,48 @@
+name: unit-tests
+# Called from ci.yaml. Kept separate from the reviewdog lint job so a lint
+# failure doesn't hide (or get blamed for) a unit test failure.
+on:
+  workflow_call:
+    secrets:
+      NPM_TOKEN:
+        required: true
+      PRIVATE_SUBMODULE_DEPLOY_KEY:
+        required: true
+
+jobs:
+  unit-tests:
+    name: unit-tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ssh-key: ${{ secrets.PRIVATE_SUBMODULE_DEPLOY_KEY }}
+
+      # The operation-name tests scan kausal_common and private/* sources too.
+      - name: Check out submodules
+        run: |
+          if ssh_command=$(git config --local core.sshCommand); then
+            export GIT_SSH_COMMAND="$ssh_command"
+          fi
+          git submodule update --init --recursive --checkout
+
+      - uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b
+        with:
+          runtime: node
+          cache: true
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          cache: pnpm
+          registry-url: https://npm.kausal.tech
+          scope: '@kausal-private'
+
+      - run: pnpm install --frozen-lockfile
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Run unit tests
+        run: pnpm test
