@@ -15,6 +15,8 @@ import { ArrowClockwise, X } from 'react-bootstrap-icons';
 
 import styled from '@common/themes/styled';
 
+import { REFRESHABLE_QUERY_NAMES } from './refreshableQueries';
+
 const DISABLE_REFRESH_PROMPT = 'hideRefreshPrompt';
 const TEN_MINS = 10 * 60 * 1000;
 
@@ -148,7 +150,7 @@ export function RefreshPrompt() {
   const apolloClient = useApolloClient();
 
   function handleRefresh() {
-    void apolloClient.refetchQueries({ include: ['Page', 'NodeVisualizations', 'OutcomeNode'] });
+    void apolloClient.refetchQueries({ include: [...REFRESHABLE_QUERY_NAMES] });
     handleClose();
   }
 

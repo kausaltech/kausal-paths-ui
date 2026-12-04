@@ -47,6 +47,7 @@ jobs:
           scope: '@kausal-private'
 
       - run: pnpm install --frozen-lockfile
+        id: install
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
@@ -68,6 +69,11 @@ jobs:
           reviewdog -reporter=github-annotations -fail-level=warning -runners eslint || status=$?
           reviewdog -reporter=github-annotations -fail-level=error -runners typecheck || status=$?
           exit "$status"
+
+      # `!cancelled()` so lint findings above don't hide test failures.
+      - name: Run unit tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm test
 
       # The kausal_common workspace package resolves its peerDependencies
       # independently of the root, so loose ranges there can drift onto a

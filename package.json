@@ -15,6 +15,7 @@
     "prettier:fix": "prettier --write --cache ./",
     "prettier:check": "prettier --check --cache ./",
     "typecheck": "tsc -b",
+    "test": "node --test 'src/**/*.test.ts'",
     "lint": "eslint --cache",
     "lint:summary": "eslint --cache -f summary",
     "lint:nibble": "dlx eslint-nibble --cache ."
