@@ -15,6 +15,10 @@ import { ArrowClockwise, X } from 'react-bootstrap-icons';
 
 import styled from '@common/themes/styled';
 
+import { GET_NODE_VISUALIZATIONS } from '@/queries/getNodeVisualizations';
+import GET_OUTCOME_NODE from '@/queries/getOutcomeNode';
+import GET_PAGE from '@/queries/getPage';
+
 const DISABLE_REFRESH_PROMPT = 'hideRefreshPrompt';
 const TEN_MINS = 10 * 60 * 1000;
 
@@ -148,7 +152,9 @@ export function RefreshPrompt() {
   const apolloClient = useApolloClient();
 
   function handleRefresh() {
-    void apolloClient.refetchQueries({ include: ['GetPage', 'GetNodeVisualizations'] });
+    void apolloClient.refetchQueries({
+      include: [GET_PAGE, GET_NODE_VISUALIZATIONS, GET_OUTCOME_NODE],
+    });
     handleClose();
   }
 
