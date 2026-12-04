@@ -175,5 +175,6 @@
   "simple-effect-subtitle": "Vald påverkan av åtgärder i scenariot ''{activeScenario}''.",
   "share-of-impact": "Andel av kumulativ påverkan",
   "return-on-investment-subtitle": "Avkastning på investering (ROI) för åtgärder i scenariot ''{activeScenario}''.",
-  "node-open": "Visa datanod"
+  "node-open": "Visa datanod",
+  "opens-in-new-tab": "öppnas i en ny flik"
 }

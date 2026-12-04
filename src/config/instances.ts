@@ -1,6 +1,10 @@
 type ExternalLink = {
   title: string | { [key: string]: string };
   url: string | { [key: string]: string };
+  // Open the link in a new browser tab, marked with an icon. Off by default: most cities
+  // treat Paths and Watch as one website, so the links count as internal. Set it for
+  // links the city considers external.
+  openInNewTab?: boolean;
 };
 
 type WatchLink = ExternalLink | null;
@@ -108,11 +112,13 @@ const instanceConfigs: Record<string, InstanceFixedConfigToBeRemoved> = {
     watchLink: {
       title: 'ZukunftKlima Mainz',
       url: 'http://zukunftklima.mainz.de/',
+      openInNewTab: true,
     },
     externalLinks: [
       {
         title: 'Klimaschutz und Klimaanpassung in Mainz',
         url: 'https://www.mainz.de/klimaschutz',
+        openInNewTab: true,
       },
     ],
   },
@@ -148,7 +154,7 @@ const instanceConfigs: Record<string, InstanceFixedConfigToBeRemoved> = {
   },
   sunnydale: {
     watchLink: {
-      title: "Climate Action Plan",
+      title: 'Climate Action Plan',
       url: 'https://sunnydale.watch.fi.kausal.tech/',
     },
     demoPages: [
