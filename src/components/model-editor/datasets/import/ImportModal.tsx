@@ -30,6 +30,7 @@ import {
 import { useTranslations } from 'next-intl';
 
 import type { DatasetDetailFieldsFragment } from '@/common/__generated__/graphql';
+import { useIsDatasetContributor } from '../../editorAccess';
 import { extractYear } from '../dataset-grid-data';
 import type { DetectedTable } from './parse';
 import {
@@ -95,6 +96,8 @@ export default function ImportModal({
   onCommit,
 }: ImportModalProps) {
   const t = useTranslations('model-editor');
+  // A dataset contributor may not add categories to the model's dimensions.
+  const canCreateCategories = !useIsDatasetContributor();
   const planDimensions = useMemo<PlanDimension[]>(
     () =>
       dataset.dimensions.map((d) => ({
@@ -171,7 +174,8 @@ export default function ImportModal({
   );
 
   const resolutionFor = (item: TriageItem): LabelResolution =>
-    resolutions[resolutionKey(item.dimensionId, item.label)] ?? defaultResolution(item);
+    resolutions[resolutionKey(item.dimensionId, item.label)] ??
+    defaultResolution(item, { canCreateCategories });
 
   // Live tallies that reflect triage decisions (the plan's own counts predate them).
   const newCategoryCount = triage.filter((it) => resolutionFor(it).kind === 'create').length;
@@ -508,7 +512,11 @@ export default function ImportModal({
                               <ToggleButton value="existing">
                                 {t('import-decision-map')}
                               </ToggleButton>
-                              <ToggleButton value="create">{t('import-decision-new')}</ToggleButton>
+                              {canCreateCategories && (
+                                <ToggleButton value="create">
+                                  {t('import-decision-new')}
+                                </ToggleButton>
+                              )}
                               <ToggleButton value="discard">{t('common-discard')}</ToggleButton>
                             </ToggleButtonGroup>
                           </TableCell>
@@ -525,7 +533,9 @@ export default function ImportModal({
                                     item,
                                     v
                                       ? { kind: 'existing', categoryUuid: v.uuid }
-                                      : { kind: 'create' }
+                                      : canCreateCategories
+                                        ? { kind: 'create' }
+                                        : { kind: 'discard' }
                                   )
                                 }
                                 renderInput={(params) => (

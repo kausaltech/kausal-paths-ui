@@ -59,6 +59,7 @@ import {
 import { nodeFiltersOpenVar, nodeFiltersVar } from '@/common/cache';
 import { useInstance } from '@/common/instance';
 import { Link as AppLink } from '@/common/links';
+import { useIsDatasetContributor } from './editorAccess';
 import { getModelEditorBase } from './paths';
 import { editorPreviewModeVar, nodeGraphOverridesVar, nodeStatusVar } from './queries';
 import { useEditorPublishState } from './useEditorPublishState';
@@ -319,7 +320,12 @@ export default function ModelEditorNav() {
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const [query, setQuery] = useState('');
   const base = getModelEditorBase(pathname);
-  const activeTab = TABS.find((t) => t.matches(pathname)) ?? TABS[0];
+  // A dataset contributor works only on their datasets: no other section, and
+  // no draft/published toggle, since publishing is for the instance's admins.
+  const isContributor = useIsDatasetContributor();
+  const tabs = isContributor ? TABS.filter((tab) => tab.href === '/datasets') : TABS;
+  const homeHref = isContributor ? `${base}/datasets` : base;
+  const activeTab = tabs.find((t) => t.matches(pathname)) ?? tabs[0];
   const mode = getSearchMode(pathname);
 
   const filters = useReactiveVar(nodeFiltersVar);
@@ -387,7 +393,7 @@ export default function ModelEditorNav() {
     >
       <MuiLink
         component={Link}
-        href={base}
+        href={homeHref}
         underline="none"
         color="inherit"
         sx={{
@@ -405,7 +411,7 @@ export default function ModelEditorNav() {
       <Divider />
 
       <Box sx={{ display: 'flex', alignItems: 'stretch' }}>
-        <PreviewModeToggle />
+        {!isContributor && <PreviewModeToggle />}
         <Divider orientation="vertical" flexItem sx={{ ml: 'auto' }} />
         <Button
           size="small"
@@ -564,7 +570,7 @@ export default function ModelEditorNav() {
         transformOrigin={{ vertical: 'top', horizontal: 'left' }}
         slotProps={{ list: { dense: true } }}
       >
-        {TABS.map((tab) => (
+        {tabs.map((tab) => (
           <MenuItem
             key={tab.labelKey}
             selected={tab === activeTab}

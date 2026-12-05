@@ -35,6 +35,7 @@ import type {
 } from '@/common/__generated__/graphql';
 import { useInstance } from '@/common/instance';
 import GraphQLError from '@/components/common/GraphQLError';
+import { useIsDatasetContributor } from '../editorAccess';
 import { getModelEditorBase, getModelEditorSection } from '../paths';
 import { useIsEntityReadOnly } from '../useIsEditorReadOnly';
 import { ConnectedNodeChips } from './ConnectedNodeChips';
@@ -64,6 +65,7 @@ type Props = {
 
 export default function DatasetEditor({ datasetId }: Props) {
   const t = useTranslations('model-editor');
+  const isContributor = useIsDatasetContributor();
   const { data, loading, error, refetch } = useQuery(GET_INSTANCE_DATASET, {
     variables: { datasetId },
     fetchPolicy: 'cache-and-network',
@@ -153,9 +155,11 @@ export default function DatasetEditor({ datasetId }: Props) {
   }, [dataset]);
   const connectedNodeCount = connectedNodeIds.length;
 
+  // The nodes a dataset feeds are read through the node editor, which a dataset
+  // contributor cannot open; they see no "Used by nodes" links.
   const { data: connectedNodesData } = useQuery(
     GET_DATASET_CONNECTED_NODES,
-    connectedNodeIds.length > 0
+    connectedNodeIds.length > 0 && !isContributor
       ? { variables: { ids: connectedNodeIds }, fetchPolicy: 'cache-and-network' }
       : skipToken
   );
@@ -465,6 +469,12 @@ export default function DatasetEditor({ datasetId }: Props) {
             </Stack>
           )}
         </Stack>
+
+        {isContributor && (
+          <Alert severity="info" sx={{ mb: 2 }}>
+            {t('datasets-contributor-notice')}
+          </Alert>
+        )}
 
         {/* Data points */}
         <Paper

@@ -21,6 +21,7 @@ import type {
   DatasetSourceReferenceFieldsFragment,
 } from '@/common/__generated__/graphql';
 import { DataPointCommentReviewState } from '@/common/__generated__/graphql';
+import { useIsDatasetContributor } from '../editorAccess';
 import { useEditorDateFormat } from '../useEditorDateFormat';
 import DataPointChangeHistorySection from './DataPointChangeHistorySection';
 import {
@@ -410,6 +411,9 @@ export default function DataPointDetailsPanel({
   readOnly: boolean;
 }) {
   const t = useTranslations('model-editor');
+  // The change history covers the whole instance, which a dataset contributor
+  // cannot read; a history limited to their datasets could replace it later.
+  const showHistory = !useIsDatasetContributor();
   return (
     <>
       <Typography variant="h6" sx={{ mb: 2 }}>
@@ -435,7 +439,7 @@ export default function DataPointDetailsPanel({
             onCreateDataSource={onCreateDataSource}
             readOnly={readOnly}
           />
-          <DataPointChangeHistorySection dataPointId={dataPointId} />
+          {showHistory && <DataPointChangeHistorySection dataPointId={dataPointId} />}
         </>
       ) : selectedCell ? (
         <>

@@ -9,12 +9,15 @@ import { type TypedDocumentNode, gql } from '@apollo/client';
 import { useQuery } from '@apollo/client/react';
 import { ArrowClockwise, ExclamationTriangle, ShieldLock } from 'react-bootstrap-icons';
 
-import type {
-  ModelEditorAccessQuery,
-  ModelEditorAccessQueryVariables,
+import {
+  EditorAccess,
+  type ModelEditorAccessQuery,
+  type ModelEditorAccessQueryVariables,
 } from '@/common/__generated__/graphql';
 import { useInstance } from '@/common/instance';
 import { useSession } from '@/lib/auth-client';
+import { EditorAccessContext, isContributorRoute } from './editorAccess';
+import { getModelEditorBase } from './paths';
 
 const GET_EDITOR_ACCESS: TypedDocumentNode<
   ModelEditorAccessQuery,
@@ -24,7 +27,7 @@ const GET_EDITOR_ACCESS: TypedDocumentNode<
     instance {
       id
       editor {
-        __typename
+        access
       }
     }
   }
@@ -72,6 +75,16 @@ export default function EditorAccessGate({ children, chrome }: Props) {
     }
   }, [isPending, session, router]);
 
+  const access = data?.instance.editor?.access ?? null;
+  // A dataset contributor works only on their datasets; any other editor route
+  // (the model graph, nodes, dimensions, users) sends them there.
+  const misroutedContributor = access === EditorAccess.Datasets && !isContributorRoute(pathname);
+  useEffect(() => {
+    if (misroutedContributor) {
+      router.replace(`${getModelEditorBase(pathname)}/datasets`);
+    }
+  }, [misroutedContributor, pathname, router]);
+
   if (isPending || !session?.user) {
     return (
       <Centered>
@@ -89,10 +102,10 @@ export default function EditorAccessGate({ children, chrome }: Props) {
   // the background, so chrome appears if/when it confirms edit rights.
   if (exempt) {
     return (
-      <>
+      <EditorAccessContext.Provider value={access}>
         {children}
         {canEdit && chrome}
-      </>
+      </EditorAccessContext.Provider>
     );
   }
 
@@ -170,10 +183,18 @@ export default function EditorAccessGate({ children, chrome }: Props) {
     );
   }
 
+  if (misroutedContributor) {
+    return (
+      <Centered>
+        <CircularProgress />
+      </Centered>
+    );
+  }
+
   return (
-    <>
+    <EditorAccessContext.Provider value={access}>
       {children}
       {chrome}
-    </>
+    </EditorAccessContext.Provider>
   );
 }

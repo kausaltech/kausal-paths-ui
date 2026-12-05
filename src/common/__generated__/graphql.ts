@@ -196,6 +196,13 @@ export enum DataPointCommentReviewState {
   Unresolved = 'UNRESOLVED'
 }
 
+/** A group's role on a dataset. Viewers may read it, editors may also change its data. ADMIN, which also allows deleting the dataset, can be read but not granted: deleting datasets is left to instance admins. */
+export enum DatasetGrantRole {
+  Admin = 'ADMIN',
+  Editor = 'EDITOR',
+  Viewer = 'VIEWER'
+}
+
 /** A metric of an existing instance dataset. It must hold changes, not levels. */
 export type DatasetSourceInput = {
   datasetId: string;
@@ -248,6 +255,12 @@ export enum DimensionKind {
 export type EdgeTransformationInput =
   {   assignDimension: AssignDimensionInput; filterDimension?: never; }
   |  { assignDimension?: never;   filterDimension: FilterDimensionInput; };
+
+/** How much of the model editor the user may use: FULL is the whole editor; DATASETS, for a dataset contributor, is the datasets granted to them and the read-only context their editor needs. */
+export enum EditorAccess {
+  Datasets = 'DATASETS',
+  Full = 'FULL'
+}
 
 /** The categories of one dimension that an effect touches. */
 export type EffectCategoriesInput = {
@@ -688,7 +701,7 @@ export type MyEditableInstancesQuery = { __typename: 'Query', me: { __typename: 
 export type InstanceUsersQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type InstanceUsersQuery = { __typename: 'Query', me: { __typename: 'User', id: string, email: string, firstName: string, lastName: string } | null, instance: { __typename: 'InstanceType', id: string, users: Array<{ __typename: 'InstanceMember', isOwner: boolean, role: InstanceMemberRole, user: { __typename: 'User', id: string, email: string, firstName: string, lastName: string } }>, invitations: Array<{ __typename: 'InstanceInvitation', id: string, email: string, expiresAt: string, createdAt: string }> } };
+export type InstanceUsersQuery = { __typename: 'Query', me: { __typename: 'User', id: string, email: string, firstName: string, lastName: string } | null, instance: { __typename: 'InstanceType', id: string, viewerIsAdmin: boolean, users: Array<{ __typename: 'InstanceMember', isOwner: boolean, role: InstanceMemberRole, user: { __typename: 'User', id: string, email: string, firstName: string, lastName: string } }>, invitations: Array<{ __typename: 'InstanceInvitation', id: string, email: string, expiresAt: string, createdAt: string }> } };
 
 export type AddUserToInstanceMutationVariables = Exact<{
   instanceId: string | number;
@@ -926,7 +939,7 @@ export type DimensionalPlotFragment = { __typename: 'DimensionalFlowType', id: s
 export type ModelEditorAccessQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type ModelEditorAccessQuery = { __typename: 'Query', instance: { __typename: 'InstanceType', id: string, editor: { __typename: 'InstanceEditor' } | null } };
+export type ModelEditorAccessQuery = { __typename: 'Query', instance: { __typename: 'InstanceType', id: string, editor: { __typename: 'InstanceEditor', access: EditorAccess } | null } };
 
 export type EditorNodeSearchListQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -1051,6 +1064,33 @@ export type DataPointInstanceChangeHistoryQueryVariables = Exact<{
 
 export type DataPointInstanceChangeHistoryQuery = { __typename: 'Query', instance: { __typename: 'InstanceType', id: string, editor: { __typename: 'InstanceEditor', changeHistory: Array<{ __typename: 'InstanceChangeOperationType', uuid: string, createdAt: string, userEmail: string | null, entries: Array<{ __typename: 'InstanceModelLogEntryType', uuid: string, action: string, targetUuid: string | null, before: Record<string, unknown> | unknown[] | null, after: Record<string, unknown> | unknown[] | null, createdAt: string }> }> } | null } };
 
+export type DatasetAccessQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type DatasetAccessQuery = { __typename: 'Query', instance: { __typename: 'InstanceType', id: string, viewerIsAdmin: boolean, features: { __typename: 'InstanceFeaturesType', enableUserManagement: boolean }, personGroups: Array<{ __typename: 'PersonGroup', id: string, name: string }> } };
+
+export type SetDatasetGroupRoleMutationVariables = Exact<{
+  instanceId: string | number;
+  datasetId: string | number;
+  groupId: string | number;
+  role: DatasetGrantRole;
+}>;
+
+
+export type SetDatasetGroupRoleMutation = { __typename: 'Mutation', instanceAdmin: { __typename: 'InstanceAdminMutation', setDatasetGroupRole:
+      | { __typename: 'DatasetGroupGrant' }
+      | { __typename: 'OperationInfo', messages: Array<{ __typename: 'OperationMessage', kind: OperationMessageKind, message: string, field: string | null }> }
+     } };
+
+export type RemoveDatasetGroupRoleMutationVariables = Exact<{
+  instanceId: string | number;
+  datasetId: string | number;
+  groupId: string | number;
+}>;
+
+
+export type RemoveDatasetGroupRoleMutation = { __typename: 'Mutation', instanceAdmin: { __typename: 'InstanceAdminMutation', removeDatasetGroupRole: { __typename: 'OperationInfo', messages: Array<{ __typename: 'OperationMessage', kind: OperationMessageKind, message: string, field: string | null }> } | null } };
+
 export type DatasetSummaryFieldsFragment = { __typename: 'Dataset', id: string, isEditable: boolean, identifier: string | null, name: string, isExternalPlaceholder: boolean, lastModifiedAt: string | null, userPermissions: { __typename: 'UserPermissions', change: boolean, delete: boolean } | null, externalRef: { __typename: 'DatasetExternalRefType', repoUrl: string, commit: string | null, datasetId: string } | null, dimensions: Array<{ __typename: 'DatasetDimension', id: string, name: string }>, metrics: Array<{ __typename: 'DatasetMetric', id: string, label: string, quantity: { __typename: 'QuantityKindType', id: string } | null, unitInfo: { __typename: 'UnitType', id: string, standard: string } | null }>, lastModifiedBy: { __typename: 'User', id: string, firstName: string, lastName: string, email: string } | null };
 
 export type DataPointCommentFieldsFragment = { __typename: 'DataPointComment', id: string, text: string, isSticky: boolean, isReview: boolean, reviewState: DataPointCommentReviewState | null, resolvedAt: string | null, createdAt: string, lastModifiedAt: string, resolvedBy: { __typename: 'User', id: string, firstName: string, lastName: string, email: string } | null, createdBy: { __typename: 'User', id: string, firstName: string, lastName: string, email: string } | null, lastModifiedBy: { __typename: 'User', id: string, firstName: string, lastName: string, email: string } | null };
@@ -1059,7 +1099,7 @@ export type DataSourceFieldsFragment = { __typename: 'DataSource', id: string, n
 
 export type DatasetSourceReferenceFieldsFragment = { __typename: 'DatasetSourceReference', id: string, createdAt: string, lastModifiedAt: string, dataPoint: { __typename: 'DataPoint', id: string } | null, dataSource: { __typename: 'DataSource', id: string, name: string, label: string, authority: string | null, edition: string | null, url: string | null, description: string | null }, createdBy: { __typename: 'User', id: string, firstName: string, lastName: string, email: string } | null, lastModifiedBy: { __typename: 'User', id: string, firstName: string, lastName: string, email: string } | null };
 
-export type DatasetDetailFieldsFragment = { __typename: 'Dataset', id: string, isEditable: boolean, identifier: string | null, name: string, isExternalPlaceholder: boolean, userPermissions: { __typename: 'UserPermissions', change: boolean, delete: boolean } | null, externalRef: { __typename: 'DatasetExternalRefType', repoUrl: string, commit: string | null, datasetId: string } | null, dimensions: Array<{ __typename: 'DatasetDimension', id: string, name: string, categories: Array<{ __typename: 'DatasetDimensionCategory', uuid: string, identifier: string | null, label: string }> }>, metrics: Array<{ __typename: 'DatasetMetric', id: string, name: string | null, label: string, previousSibling: string | null, nextSibling: string | null, unitInfo: { __typename: 'UnitType', id: string, standard: string } | null, quantity: { __typename: 'QuantityKindType', id: string, label: string } | null }>, dataPoints: Array<{ __typename: 'DataPoint', id: string, date: string, value: number | null, metric: { __typename: 'DatasetMetric', id: string }, dimensionCategories: Array<{ __typename: 'DatasetDimensionCategory', uuid: string }>, comments: Array<{ __typename: 'DataPointComment', id: string, text: string, isSticky: boolean, isReview: boolean, reviewState: DataPointCommentReviewState | null, resolvedAt: string | null, createdAt: string, lastModifiedAt: string, resolvedBy: { __typename: 'User', id: string, firstName: string, lastName: string, email: string } | null, createdBy: { __typename: 'User', id: string, firstName: string, lastName: string, email: string } | null, lastModifiedBy: { __typename: 'User', id: string, firstName: string, lastName: string, email: string } | null }> }>, portBindings: Array<{ __typename: 'DatasetPortType', id: string, portRef: { __typename: 'NodePortRef', nodeUuid: string, portId: string } }>, sourceReferences: Array<{ __typename: 'DatasetSourceReference', id: string, createdAt: string, lastModifiedAt: string, dataPoint: { __typename: 'DataPoint', id: string } | null, dataSource: { __typename: 'DataSource', id: string, name: string, label: string, authority: string | null, edition: string | null, url: string | null, description: string | null }, createdBy: { __typename: 'User', id: string, firstName: string, lastName: string, email: string } | null, lastModifiedBy: { __typename: 'User', id: string, firstName: string, lastName: string, email: string } | null }>, validationViolations: Array<{ __typename: 'DatasetValidationViolation', code: string, message: string, severity: ProblemSeverity, enforcement: ValidationRuleEnforcement, metric: string, years: Array<number>, requirementGroup: string | null, combinationIds: Array<string>, coordinates: Array<{ __typename: 'DatasetDimensionCoordinate', dimensionUuid: string, categoryUuid: string }> }> };
+export type DatasetDetailFieldsFragment = { __typename: 'Dataset', id: string, isEditable: boolean, identifier: string | null, name: string, isExternalPlaceholder: boolean, groupGrants: Array<{ __typename: 'DatasetGroupGrant', role: DatasetGrantRole, group: { __typename: 'PersonGroup', id: string, name: string } }>, userPermissions: { __typename: 'UserPermissions', change: boolean, delete: boolean } | null, externalRef: { __typename: 'DatasetExternalRefType', repoUrl: string, commit: string | null, datasetId: string } | null, dimensions: Array<{ __typename: 'DatasetDimension', id: string, name: string, categories: Array<{ __typename: 'DatasetDimensionCategory', uuid: string, identifier: string | null, label: string }> }>, metrics: Array<{ __typename: 'DatasetMetric', id: string, name: string | null, label: string, previousSibling: string | null, nextSibling: string | null, unitInfo: { __typename: 'UnitType', id: string, standard: string } | null, quantity: { __typename: 'QuantityKindType', id: string, label: string } | null }>, dataPoints: Array<{ __typename: 'DataPoint', id: string, date: string, value: number | null, metric: { __typename: 'DatasetMetric', id: string }, dimensionCategories: Array<{ __typename: 'DatasetDimensionCategory', uuid: string }>, comments: Array<{ __typename: 'DataPointComment', id: string, text: string, isSticky: boolean, isReview: boolean, reviewState: DataPointCommentReviewState | null, resolvedAt: string | null, createdAt: string, lastModifiedAt: string, resolvedBy: { __typename: 'User', id: string, firstName: string, lastName: string, email: string } | null, createdBy: { __typename: 'User', id: string, firstName: string, lastName: string, email: string } | null, lastModifiedBy: { __typename: 'User', id: string, firstName: string, lastName: string, email: string } | null }> }>, portBindings: Array<{ __typename: 'DatasetPortType', id: string, portRef: { __typename: 'NodePortRef', nodeUuid: string, portId: string } }>, sourceReferences: Array<{ __typename: 'DatasetSourceReference', id: string, createdAt: string, lastModifiedAt: string, dataPoint: { __typename: 'DataPoint', id: string } | null, dataSource: { __typename: 'DataSource', id: string, name: string, label: string, authority: string | null, edition: string | null, url: string | null, description: string | null }, createdBy: { __typename: 'User', id: string, firstName: string, lastName: string, email: string } | null, lastModifiedBy: { __typename: 'User', id: string, firstName: string, lastName: string, email: string } | null }>, validationViolations: Array<{ __typename: 'DatasetValidationViolation', code: string, message: string, severity: ProblemSeverity, enforcement: ValidationRuleEnforcement, metric: string, years: Array<number>, requirementGroup: string | null, combinationIds: Array<string>, coordinates: Array<{ __typename: 'DatasetDimensionCoordinate', dimensionUuid: string, categoryUuid: string }> }> };
 
 export type InstanceDatasetsQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -1071,7 +1111,7 @@ export type InstanceDatasetQueryVariables = Exact<{
 }>;
 
 
-export type InstanceDatasetQuery = { __typename: 'Query', instance: { __typename: 'InstanceType', id: string, editor: { __typename: 'InstanceEditor', dataset: { __typename: 'Dataset', id: string, isEditable: boolean, identifier: string | null, name: string, isExternalPlaceholder: boolean, userPermissions: { __typename: 'UserPermissions', change: boolean, delete: boolean } | null, externalRef: { __typename: 'DatasetExternalRefType', repoUrl: string, commit: string | null, datasetId: string } | null, dimensions: Array<{ __typename: 'DatasetDimension', id: string, name: string, categories: Array<{ __typename: 'DatasetDimensionCategory', uuid: string, identifier: string | null, label: string }> }>, metrics: Array<{ __typename: 'DatasetMetric', id: string, name: string | null, label: string, previousSibling: string | null, nextSibling: string | null, unitInfo: { __typename: 'UnitType', id: string, standard: string } | null, quantity: { __typename: 'QuantityKindType', id: string, label: string } | null }>, dataPoints: Array<{ __typename: 'DataPoint', id: string, date: string, value: number | null, metric: { __typename: 'DatasetMetric', id: string }, dimensionCategories: Array<{ __typename: 'DatasetDimensionCategory', uuid: string }>, comments: Array<{ __typename: 'DataPointComment', id: string, text: string, isSticky: boolean, isReview: boolean, reviewState: DataPointCommentReviewState | null, resolvedAt: string | null, createdAt: string, lastModifiedAt: string, resolvedBy: { __typename: 'User', id: string, firstName: string, lastName: string, email: string } | null, createdBy: { __typename: 'User', id: string, firstName: string, lastName: string, email: string } | null, lastModifiedBy: { __typename: 'User', id: string, firstName: string, lastName: string, email: string } | null }> }>, portBindings: Array<{ __typename: 'DatasetPortType', id: string, portRef: { __typename: 'NodePortRef', nodeUuid: string, portId: string } }>, sourceReferences: Array<{ __typename: 'DatasetSourceReference', id: string, createdAt: string, lastModifiedAt: string, dataPoint: { __typename: 'DataPoint', id: string } | null, dataSource: { __typename: 'DataSource', id: string, name: string, label: string, authority: string | null, edition: string | null, url: string | null, description: string | null }, createdBy: { __typename: 'User', id: string, firstName: string, lastName: string, email: string } | null, lastModifiedBy: { __typename: 'User', id: string, firstName: string, lastName: string, email: string } | null }>, validationViolations: Array<{ __typename: 'DatasetValidationViolation', code: string, message: string, severity: ProblemSeverity, enforcement: ValidationRuleEnforcement, metric: string, years: Array<number>, requirementGroup: string | null, combinationIds: Array<string>, coordinates: Array<{ __typename: 'DatasetDimensionCoordinate', dimensionUuid: string, categoryUuid: string }> }> } | null, dataSources: Array<{ __typename: 'DataSource', id: string, name: string, label: string, authority: string | null, edition: string | null, url: string | null, description: string | null }> } | null } };
+export type InstanceDatasetQuery = { __typename: 'Query', instance: { __typename: 'InstanceType', id: string, editor: { __typename: 'InstanceEditor', dataset: { __typename: 'Dataset', id: string, isEditable: boolean, identifier: string | null, name: string, isExternalPlaceholder: boolean, groupGrants: Array<{ __typename: 'DatasetGroupGrant', role: DatasetGrantRole, group: { __typename: 'PersonGroup', id: string, name: string } }>, userPermissions: { __typename: 'UserPermissions', change: boolean, delete: boolean } | null, externalRef: { __typename: 'DatasetExternalRefType', repoUrl: string, commit: string | null, datasetId: string } | null, dimensions: Array<{ __typename: 'DatasetDimension', id: string, name: string, categories: Array<{ __typename: 'DatasetDimensionCategory', uuid: string, identifier: string | null, label: string }> }>, metrics: Array<{ __typename: 'DatasetMetric', id: string, name: string | null, label: string, previousSibling: string | null, nextSibling: string | null, unitInfo: { __typename: 'UnitType', id: string, standard: string } | null, quantity: { __typename: 'QuantityKindType', id: string, label: string } | null }>, dataPoints: Array<{ __typename: 'DataPoint', id: string, date: string, value: number | null, metric: { __typename: 'DatasetMetric', id: string }, dimensionCategories: Array<{ __typename: 'DatasetDimensionCategory', uuid: string }>, comments: Array<{ __typename: 'DataPointComment', id: string, text: string, isSticky: boolean, isReview: boolean, reviewState: DataPointCommentReviewState | null, resolvedAt: string | null, createdAt: string, lastModifiedAt: string, resolvedBy: { __typename: 'User', id: string, firstName: string, lastName: string, email: string } | null, createdBy: { __typename: 'User', id: string, firstName: string, lastName: string, email: string } | null, lastModifiedBy: { __typename: 'User', id: string, firstName: string, lastName: string, email: string } | null }> }>, portBindings: Array<{ __typename: 'DatasetPortType', id: string, portRef: { __typename: 'NodePortRef', nodeUuid: string, portId: string } }>, sourceReferences: Array<{ __typename: 'DatasetSourceReference', id: string, createdAt: string, lastModifiedAt: string, dataPoint: { __typename: 'DataPoint', id: string } | null, dataSource: { __typename: 'DataSource', id: string, name: string, label: string, authority: string | null, edition: string | null, url: string | null, description: string | null }, createdBy: { __typename: 'User', id: string, firstName: string, lastName: string, email: string } | null, lastModifiedBy: { __typename: 'User', id: string, firstName: string, lastName: string, email: string } | null }>, validationViolations: Array<{ __typename: 'DatasetValidationViolation', code: string, message: string, severity: ProblemSeverity, enforcement: ValidationRuleEnforcement, metric: string, years: Array<number>, requirementGroup: string | null, combinationIds: Array<string>, coordinates: Array<{ __typename: 'DatasetDimensionCoordinate', dimensionUuid: string, categoryUuid: string }> }> } | null, dataSources: Array<{ __typename: 'DataSource', id: string, name: string, label: string, authority: string | null, edition: string | null, url: string | null, description: string | null }> } | null } };
 
 export type CreateDatasetMutationVariables = Exact<{
   instanceId: string | number;
@@ -1904,6 +1944,70 @@ export type ModelEditorMetricCategoryFieldsFragment = { __typename: 'MetricDimen
 export type ModelEditorMetricDimensionFieldsFragment = { __typename: 'MetricDimensionType', id: string, originalId: string | null, label: string, helpText: string | null, kind: DimensionKind, categories: Array<{ __typename: 'MetricDimensionCategoryType', id: string, originalId: string | null, label: string, color: string | null, order: number | null, group: string | null }>, groups: Array<{ __typename: 'MetricDimensionCategoryGroupType', id: string, originalId: string, label: string, color: string | null, order: number | null }> };
 
 export type ModelEditorDimensionalMetricFieldsFragment = { __typename: 'DimensionalMetricType', id: string, name: string, measureDatapointYears: Array<number>, years: Array<number>, values: Array<number>, stackable: boolean, forecastFrom: number | null, unit: { __typename: 'UnitType', id: string, short: string, long: string, htmlShort: string, htmlLong: string }, dimensions: Array<{ __typename: 'MetricDimensionType', id: string, originalId: string | null, label: string, helpText: string | null, kind: DimensionKind, categories: Array<{ __typename: 'MetricDimensionCategoryType', id: string, originalId: string | null, label: string, color: string | null, order: number | null, group: string | null }>, groups: Array<{ __typename: 'MetricDimensionCategoryGroupType', id: string, originalId: string, label: string, color: string | null, order: number | null }> }>, normalizedBy: { __typename: 'NormalizerNodeType', id: string, name: string } | null, goals: Array<{ __typename: 'DimensionalMetricGoalEntry', categories: Array<string>, groups: Array<string>, values: Array<{ __typename: 'MetricYearlyGoalType', year: number, value: number, isInterpolated: boolean }> }> };
+
+export type PersonGroupOperationMessagesFragment = { __typename: 'OperationInfo', messages: Array<{ __typename: 'OperationMessage', kind: OperationMessageKind, message: string, field: string | null }> };
+
+export type PersonGroupFieldsFragment = { __typename: 'PersonGroup', id: string, name: string, members: Array<{ __typename: 'User', id: string, email: string, firstName: string, lastName: string }> };
+
+export type InstancePersonGroupsQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type InstancePersonGroupsQuery = { __typename: 'Query', instance: { __typename: 'InstanceType', id: string, viewerIsAdmin: boolean, features: { __typename: 'InstanceFeaturesType', enableUserManagement: boolean }, users: Array<{ __typename: 'InstanceMember', suspendedAt: string | null, user: { __typename: 'User', id: string, email: string, firstName: string, lastName: string } }>, personGroups: Array<{ __typename: 'PersonGroup', id: string, name: string, members: Array<{ __typename: 'User', id: string, email: string, firstName: string, lastName: string }> }> } };
+
+export type CreatePersonGroupMutationVariables = Exact<{
+  instanceId: string | number;
+  name: string;
+}>;
+
+
+export type CreatePersonGroupMutation = { __typename: 'Mutation', instanceAdmin: { __typename: 'InstanceAdminMutation', createPersonGroup:
+      | { __typename: 'OperationInfo', messages: Array<{ __typename: 'OperationMessage', kind: OperationMessageKind, message: string, field: string | null }> }
+      | { __typename: 'PersonGroup', id: string, name: string, members: Array<{ __typename: 'User', id: string, email: string, firstName: string, lastName: string }> }
+     } };
+
+export type RenamePersonGroupMutationVariables = Exact<{
+  instanceId: string | number;
+  groupId: string | number;
+  name: string;
+}>;
+
+
+export type RenamePersonGroupMutation = { __typename: 'Mutation', instanceAdmin: { __typename: 'InstanceAdminMutation', renamePersonGroup:
+      | { __typename: 'OperationInfo', messages: Array<{ __typename: 'OperationMessage', kind: OperationMessageKind, message: string, field: string | null }> }
+      | { __typename: 'PersonGroup', id: string, name: string, members: Array<{ __typename: 'User', id: string, email: string, firstName: string, lastName: string }> }
+     } };
+
+export type DeletePersonGroupMutationVariables = Exact<{
+  instanceId: string | number;
+  groupId: string | number;
+}>;
+
+
+export type DeletePersonGroupMutation = { __typename: 'Mutation', instanceAdmin: { __typename: 'InstanceAdminMutation', deletePersonGroup: { __typename: 'OperationInfo', messages: Array<{ __typename: 'OperationMessage', kind: OperationMessageKind, message: string, field: string | null }> } | null } };
+
+export type AddPersonGroupMemberMutationVariables = Exact<{
+  instanceId: string | number;
+  groupId: string | number;
+  userId: string | number;
+}>;
+
+
+export type AddPersonGroupMemberMutation = { __typename: 'Mutation', instanceAdmin: { __typename: 'InstanceAdminMutation', addPersonGroupMember:
+      | { __typename: 'OperationInfo', messages: Array<{ __typename: 'OperationMessage', kind: OperationMessageKind, message: string, field: string | null }> }
+      | { __typename: 'PersonGroup', id: string, name: string, members: Array<{ __typename: 'User', id: string, email: string, firstName: string, lastName: string }> }
+     } };
+
+export type RemovePersonGroupMemberMutationVariables = Exact<{
+  instanceId: string | number;
+  groupId: string | number;
+  userId: string | number;
+}>;
+
+
+export type RemovePersonGroupMemberMutation = { __typename: 'Mutation', instanceAdmin: { __typename: 'InstanceAdminMutation', removePersonGroupMember:
+      | { __typename: 'OperationInfo', messages: Array<{ __typename: 'OperationMessage', kind: OperationMessageKind, message: string, field: string | null }> }
+      | { __typename: 'PersonGroup', id: string, name: string, members: Array<{ __typename: 'User', id: string, email: string, firstName: string, lastName: string }> }
+     } };
 
 export type InstanceGoalOutcomeQueryVariables = Exact<{
   goal: string | number;

@@ -35,7 +35,9 @@ import type {
   DatasetDetailFieldsFragment,
   DatasetSourceReferenceFieldsFragment,
 } from '@/common/__generated__/graphql';
+import { useIsDatasetContributor } from '../editorAccess';
 import { type ConnectedNode, ConnectedNodeChips } from './ConnectedNodeChips';
+import DatasetAccessSection from './DatasetAccessSection';
 import { MetricDialog, type MetricFormValues } from './MetricDialog';
 import { AttachSourceForm, SourceReferenceCard } from './shared';
 
@@ -248,6 +250,10 @@ export default function DatasetDetailsPanel({
   readOnly,
 }: Props) {
   const t = useTranslations('model-editor');
+  // A dataset contributor edits the data, not the dataset's name or metrics, and
+  // the model's nodes and dimensions are outside what they can open.
+  const isContributor = useIsDatasetContributor();
+  const structureReadOnly = readOnly || isContributor;
   const isExternal = dataset.isExternalPlaceholder;
   // null = closed; 'new' = adding; otherwise the metric being edited.
   const [metricDialogTarget, setMetricDialogTarget] = useState<MetricRow | 'new' | null>(null);
@@ -325,7 +331,7 @@ export default function DatasetDetailsPanel({
             label={t('datasets-name')}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            disabled={readOnly}
+            disabled={structureReadOnly}
             fullWidth
             size="small"
           />
@@ -381,7 +387,7 @@ export default function DatasetDetailsPanel({
               </Stack>
             </Paper>
           )}
-          {!readOnly && nameDirty && (
+          {!structureReadOnly && nameDirty && (
             <Stack
               direction="row"
               spacing={1}
@@ -421,32 +427,34 @@ export default function DatasetDetailsPanel({
       />
 
       {/* Connected nodes */}
-      <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
-        <Typography variant="subtitle1" sx={{ mb: 2 }}>
-          {t('datasets-connected-nodes')}{' '}
-          <Typography
-            component="span"
-            variant="body2"
-            sx={{
-              color: 'text.secondary',
-            }}
-          >
-            ({connectedNodeCount})
+      {!isContributor && (
+        <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
+          <Typography variant="subtitle1" sx={{ mb: 2 }}>
+            {t('datasets-connected-nodes')}{' '}
+            <Typography
+              component="span"
+              variant="body2"
+              sx={{
+                color: 'text.secondary',
+              }}
+            >
+              ({connectedNodeCount})
+            </Typography>
           </Typography>
-        </Typography>
-        {connectedNodeCount === 0 ? (
-          <Typography
-            variant="body2"
-            sx={{
-              color: 'text.secondary',
-            }}
-          >
-            {t('datasets-no-nodes-bound')}
-          </Typography>
-        ) : (
-          <ConnectedNodeChips nodes={connectedNodes} onNavigateToNode={onNavigateToNode} />
-        )}
-      </Paper>
+          {connectedNodeCount === 0 ? (
+            <Typography
+              variant="body2"
+              sx={{
+                color: 'text.secondary',
+              }}
+            >
+              {t('datasets-no-nodes-bound')}
+            </Typography>
+          ) : (
+            <ConnectedNodeChips nodes={connectedNodes} onNavigateToNode={onNavigateToNode} />
+          )}
+        </Paper>
+      )}
 
       {/* Dimensions */}
       <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
@@ -486,15 +494,17 @@ export default function DatasetDetailsPanel({
                   <Typography variant="subtitle2">{dim.name}</Typography>
                   {/* No detach button: the backend supports choosing dimensions
                       only at dataset creation, not detaching them afterwards. */}
-                  <Tooltip title={t('common-edit')}>
-                    <IconButton
-                      size="small"
-                      component={Link}
-                      href={`${modelEditorBase}/dimensions/${encodeURIComponent(dim.id)}`}
-                    >
-                      <PencilSquare />
-                    </IconButton>
-                  </Tooltip>
+                  {!isContributor && (
+                    <Tooltip title={t('common-edit')}>
+                      <IconButton
+                        size="small"
+                        component={Link}
+                        href={`${modelEditorBase}/dimensions/${encodeURIComponent(dim.id)}`}
+                      >
+                        <PencilSquare />
+                      </IconButton>
+                    </Tooltip>
+                  )}
                 </Stack>
                 <DimensionCategories dim={dim} usedCategoryUuids={usedCategoryUuids} />
               </Paper>
@@ -514,7 +524,7 @@ export default function DatasetDetailsPanel({
           }}
         >
           <Typography variant="subtitle1">{t('datasets-metrics')}</Typography>
-          {!readOnly && (
+          {!structureReadOnly && (
             <Button size="small" startIcon={<Plus />} onClick={() => setMetricDialogTarget('new')}>
               {t('common-add')}
             </Button>
@@ -542,7 +552,7 @@ export default function DatasetDetailsPanel({
                     }}
                   >
                     <Typography variant="subtitle2">{m.label}</Typography>
-                    {!readOnly && (
+                    {!structureReadOnly && (
                       <Stack direction="row">
                         <Tooltip title={t('common-edit')}>
                           <span>
@@ -594,6 +604,13 @@ export default function DatasetDetailsPanel({
           </Stack>
         )}
       </Paper>
+
+      <DatasetAccessSection
+        datasetId={dataset.id}
+        grants={dataset.groupGrants}
+        usersPageHref={`${modelEditorBase}/users`}
+        readOnly={readOnly}
+      />
 
       <MetricDialog
         open={metricDialogTarget !== null}
