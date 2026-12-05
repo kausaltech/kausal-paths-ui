@@ -44,6 +44,7 @@ export type SiteContextType = {
 type SiteContextLink = {
   title: string | { [key: string]: string };
   url: string | { [key: string]: string };
+  openInNewTab?: boolean;
 };
 
 export type SiteContextWithSetterType = [

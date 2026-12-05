@@ -185,6 +185,7 @@
   "return-on-investment-subtitle": "Toimenpiteiden tuotto-odotus (ROI) skenaariossa ''{activeScenario}''.",
   "nav-menu-open": "Avaa navigaatio",
   "nav-menu-close": "Sulje navigaatio",
+  "opens-in-new-tab": "avautuu uudessa välilehdessä",
   "front-page": "Etusivu",
   "node-open": "Tarkastele solmua",
   "normalization": "Normalisointi",

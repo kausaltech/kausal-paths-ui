@@ -3,6 +3,7 @@ import { Fragment, useMemo, useState } from 'react';
 
 import { Box } from '@mui/material';
 
+import { BoxArrowUpRight } from 'react-bootstrap-icons';
 import SVG from 'react-inlinesvg';
 
 import ContentContainer from '@common/components/ContentContainer';
@@ -220,6 +221,13 @@ export type GlobalNavProps = {
   sticky?: boolean;
 };
 
+// Marks a link that opens in a new tab; screen readers get the visually hidden text instead.
+const NewTabIcon = styled(BoxArrowUpRight)`
+  margin-left: 0.35em;
+  vertical-align: baseline;
+  opacity: 0.7;
+`;
+
 function GlobalNav(props: React.PropsWithChildren<GlobalNavProps>) {
   const { t, i18n } = useTranslation();
   const [site] = useSiteWithSetter();
@@ -231,10 +239,13 @@ function GlobalNav(props: React.PropsWithChildren<GlobalNavProps>) {
   // The watch link first, then any further external links, in the language of the page.
   const localized = (value: string | { [key: string]: string }) =>
     typeof value === 'string' ? value : value[i18n.language] || Object.values(value)[0];
-  const allLinks = [
-    ...(site.watchLink ? [site.watchLink] : []),
-    ...(site.externalLinks ?? []),
-  ].map((link) => ({ title: localized(link.title), url: localized(link.url) }));
+  const allLinks = [...(site.watchLink ? [site.watchLink] : []), ...(site.externalLinks ?? [])].map(
+    (link) => ({
+      title: localized(link.title),
+      url: localized(link.url),
+      openInNewTab: link.openInNewTab ?? false,
+    })
+  );
   const orgLogo = useMemo(() => {
     const url = getThemeStaticURL(theme.themeLogoUrl);
     if (theme.themeLogoUrl.endsWith('.png')) {
@@ -316,8 +327,21 @@ function GlobalNav(props: React.PropsWithChildren<GlobalNavProps>) {
                   {allLinks.map((link) => (
                     <NavItem key={link.url}>
                       <NavLink>
-                        <Link href={link.url}>
-                          <NavHighlighter className="highlighter">{link.title}</NavHighlighter>
+                        <Link
+                          href={link.url}
+                          {...(link.openInNewTab
+                            ? { target: '_blank', rel: 'noopener noreferrer' }
+                            : {})}
+                        >
+                          <NavHighlighter className="highlighter">
+                            {link.title}
+                            {link.openInNewTab ? (
+                              <>
+                                <NewTabIcon size={12} aria-hidden="true" />
+                                <span className="visually-hidden"> ({t('opens-in-new-tab')})</span>
+                              </>
+                            ) : null}
+                          </NavHighlighter>
                         </Link>
                       </NavLink>
                     </NavItem>

@@ -89,6 +89,7 @@
   "will_be_implemented": "Is implemented",
   "nav-menu-open": "Open navigation",
   "nav-menu-close": "Close navigation",
+  "opens-in-new-tab": "opens in a new tab",
   "front-page": "Front page",
   "actions-count": "Showing {shown} of {total} actions",
   "actions-count-active": "Showing {shown} of {total} active actions",
