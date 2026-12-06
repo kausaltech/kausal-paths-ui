@@ -12,6 +12,7 @@ export const scenarioFragment = gql`
     isActive
     isDefault
     name
+    # eslint-disable-next-line @graphql-eslint/no-deprecated -- TODO: move to the instance-level field once the backend has one
     actualHistoricalYears
     kind
   }
