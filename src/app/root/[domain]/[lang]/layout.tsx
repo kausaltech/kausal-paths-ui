@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 
 import { AppRouterCacheProvider } from '@mui/material-nextjs/v16-appRouter';
 
+import { CombinedGraphQLErrors } from '@apollo/client/errors';
 import type { Metadata, Viewport } from 'next';
 import { NextIntlClientProvider, useMessages } from 'next-intl';
 
@@ -24,6 +25,7 @@ import {
 } from '@/common/const';
 import { ApolloWrapper } from '@/components/providers/ApolloWrapper';
 import { InstanceProviders } from '@/components/providers/InstanceProviders';
+import { InstanceThemeProvider } from '@/components/providers/InstanceThemedStyles';
 import { getInstanceConfig } from '@/config/instances';
 import GET_INSTANCE_CONTEXT from '@/queries/instance';
 import { getClient } from '@/utils/apollo-rsc-client';
@@ -45,12 +47,29 @@ async function getContextFromHeaders() {
   };
 }
 
+function isInstanceProtectedError(error: unknown): boolean {
+  return (
+    CombinedGraphQLErrors.is(error) &&
+    error.errors.some((err) => err.extensions?.code === 'instance_protected')
+  );
+}
+
+/**
+ * Fetch the instance's data, or `null` when the instance is protected and the
+ * visitor is not signed in. The proxy sends such visitors to the auth pages,
+ * which render without the instance's data (see `LangLayout`).
+ */
 async function fetchInstanceContext(_identifier: string, _hostname: string, _locale: string) {
   const client = await getClient();
-  const { data } = await client.query({
-    query: GET_INSTANCE_CONTEXT,
-  });
-  return data;
+  try {
+    const { data } = await client.query({
+      query: GET_INSTANCE_CONTEXT,
+    });
+    return data;
+  } catch (error) {
+    if (isInstanceProtectedError(error)) return null;
+    throw error;
+  }
 }
 
 function buildSiteContext(
@@ -137,6 +156,10 @@ export async function generateMetadata(props: LayoutProps): Promise<Metadata> {
   const origin = instanceParams.origin; // The full user facing URL with path
 
   const resp = await cachedFetchInstanceContext(instanceParams.identifier, domain, lang);
+  if (resp === null) {
+    // Protected instance, anonymous visitor: reveal nothing about the instance.
+    return { robots: 'noindex, nofollow' };
+  }
   const data = resp!;
   const theme = await loadTheme(data.instance.themeIdentifier || 'default');
 
@@ -193,6 +216,39 @@ export default function LangLayout(props: Props) {
   const data = use(
     cachedFetchInstanceContext(instanceParams.identifier, params.domain, params.lang)
   );
+  const themeProps = use(loadTheme(ctx.themeIdentifier));
+  const timeZone = 'UTC'; // Will be overridden client-side
+
+  if (data === null) {
+    // A protected instance refused its data to an anonymous visitor, whom the
+    // proxy has sent to the sign-in or registration page. Those pages need only
+    // translations, Apollo and the theme, so render them without the instance.
+    return (
+      <html lang={params.lang}>
+        <head>
+          <script
+            id="public-runtime-env"
+            dangerouslySetInnerHTML={{ __html: getEnvScriptContents() }}
+          />
+        </head>
+        <body>
+          <NextIntlClientProvider locale={params.lang} messages={messages} timeZone={timeZone}>
+            <AppRouterCacheProvider options={{ enableCssLayer: true }}>
+              <ApolloWrapper
+                locale={params.lang}
+                instanceIdentifier={ctx.instanceIdentifier}
+                instanceHostname={ctx.instanceHostname}
+                basePath={ctx.basePath}
+              >
+                <InstanceThemeProvider themeProps={themeProps}>{children}</InstanceThemeProvider>
+              </ApolloWrapper>
+            </AppRouterCacheProvider>
+          </NextIntlClientProvider>
+        </body>
+      </html>
+    );
+  }
+
   const { siteContext, instanceContext } = buildSiteContext(
     data!,
     ctx,
@@ -200,9 +256,6 @@ export default function LangLayout(props: Props) {
     ctx.defaultLanguage,
     ctx.supportedLanguages
   );
-
-  const themeProps = use(loadTheme(ctx.themeIdentifier));
-  const timeZone = 'UTC'; // Will be overridden client-side
 
   return (
     <html lang={params.lang}>
