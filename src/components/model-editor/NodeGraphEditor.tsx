@@ -1,7 +1,15 @@
 import { Suspense, memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 
-import { Alert, Box, Button, CircularProgress, Drawer, Snackbar } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  Drawer,
+  Snackbar,
+  useMediaQuery,
+} from '@mui/material';
 
 import { useReactiveVar, useSuspenseQuery } from '@apollo/client/react';
 import { AssistantIntegration } from '@paths-assistant/client';
@@ -123,6 +131,8 @@ const FlowCanvas = memo(function FlowCanvas({
   const t = useTranslations('model-editor');
   const searchParams = useSearchParams();
   const { setEdges, setNodes } = useReactFlow<ElkNodeType>();
+  // The minimap takes up too much of a phone-sized canvas to be worth it.
+  const isSmallScreen = useMediaQuery((theme) => theme.breakpoints.down('sm'));
   const readOnly = useIsEditorReadOnly();
   const createEdge = useCreateEdge();
   const [isConnecting, setIsConnecting] = useState(false);
@@ -275,7 +285,7 @@ const FlowCanvas = memo(function FlowCanvas({
       <Controls>
         <NodeDisplaySettingsMenu onResetLayout={onResetLayout} />
       </Controls>
-      <MiniMap nodeStrokeWidth={3} />
+      {!isSmallScreen && <MiniMap nodeStrokeWidth={3} />}
       <Snackbar
         open={connectionError !== null}
         onClose={() => setConnectionError(null)}
