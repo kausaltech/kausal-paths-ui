@@ -21,7 +21,7 @@ import {
   ReactFlowProvider,
   useReactFlow,
 } from '@xyflow/react';
-import '@xyflow/react/dist/style.css';
+import '@xyflow/react/style.css';
 import { useTranslations } from 'next-intl';
 
 import type {
@@ -265,10 +265,11 @@ const FlowCanvas = memo(function FlowCanvas({
       nodesDraggable={!readOnly}
       nodesConnectable={!readOnly && !isConnecting}
       nodeDragThreshold={NODE_POINTER_THRESHOLD}
-      nodeClickDistance={NODE_POINTER_THRESHOLD}
       minZoom={0.2}
       maxZoom={5}
-      fitViewOptions={{ maxZoom: 1, padding: 0.2 }}
+      fitViewOptions={{ maxZoom: 1, padding: '8%' }}
+      // The editor has no dark theme; don't let React Flow follow the OS setting.
+      forceColorMode="light"
     >
       <Background color="#f0f0f0" />
       <Controls>
