@@ -69,7 +69,7 @@ export default function UserNav() {
         top: { xs: 'auto', sm: 12 },
         // Clears React Flow's attribution in the corner of the graph view.
         bottom: { xs: 24, sm: 'auto' },
-        right: 12,
+        right: { xs: 8, sm: 12 },
         zIndex: (theme) => theme.zIndex.appBar,
         borderRadius: { xs: '50%', sm: 1 },
         boxShadow: (theme) => theme.shadows[3],
