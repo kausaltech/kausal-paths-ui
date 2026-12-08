@@ -292,6 +292,11 @@ function EffectCard({
                 />
               </RadioGroup>
             </FormControl>
+            {effect.sourceKind === 'newDataset' && portDimensions.length > 0 && (
+              <Typography variant="caption" color="text.secondary">
+                {t('action-from-ports-categories-hint')}
+              </Typography>
+            )}
             {effect.sourceKind === 'newDataset' &&
               portDimensions.map((dimension) => {
                 if (categoriesLoading) return <CircularProgress key={dimension.id} size={16} />;

@@ -48,6 +48,7 @@ type ColumnFilterMenuProps = {
   onClose: () => void;
   onClearFilter: (colId: string) => void;
   onToggleFilter: (colId: string, key: string, allKeys: string[]) => void;
+  onSetAllFilter: (colId: string, selectAll: boolean) => void;
 };
 
 export function CellContextMenu({
@@ -146,7 +147,13 @@ export function ColumnFilterMenu({
   onClose,
   onClearFilter,
   onToggleFilter,
+  onSetAllFilter,
 }: ColumnFilterMenuProps) {
+  const t = useTranslations('model-editor');
+  const selected = filterMenu ? categoryFilters.get(filterMenu.colId) : undefined;
+  // Absent filter = every value allowed (all checked).
+  const allChecked = !selected;
+  const noneChecked = selected?.size === 0;
   return (
     <Popper
       open={filterMenu !== null}
@@ -200,9 +207,26 @@ export function ColumnFilterMenu({
                 <ListItemText>No values</ListItemText>
               </MenuItem>
             )}
+            {filterMenuOptions.length > 1 && (
+              <MenuItem onClick={() => filterMenu && onSetAllFilter(filterMenu.colId, !allChecked)}>
+                <ListItemIcon>
+                  <Checkbox
+                    edge="start"
+                    size="small"
+                    checked={allChecked}
+                    indeterminate={!allChecked && !noneChecked}
+                    tabIndex={-1}
+                    disableRipple
+                    sx={{ p: 0 }}
+                  />
+                </ListItemIcon>
+                <ListItemText slotProps={{ primary: { sx: { fontWeight: 600 } } }}>
+                  {t('datasets-filter-select-all')}
+                </ListItemText>
+              </MenuItem>
+            )}
+            {filterMenuOptions.length > 1 && <Divider />}
             {filterMenuOptions.map((opt) => {
-              const selected = filterMenu ? categoryFilters.get(filterMenu.colId) : undefined;
-              // Absent filter = every value allowed (all checked).
               const checked = selected ? selected.has(opt.key) : true;
               return (
                 <MenuItem

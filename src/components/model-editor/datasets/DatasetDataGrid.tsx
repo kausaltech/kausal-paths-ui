@@ -577,6 +577,17 @@ export default function DatasetDataGrid({
     setGridSelection(EMPTY_SELECTION);
   }, []);
 
+  // The "select all" row: all = no filter, none = an empty allowed set (shows no rows).
+  const setAllCategoryFilter = useCallback((colId: string, selectAll: boolean) => {
+    setCategoryFilters((prev) => {
+      const next = new Map(prev);
+      if (selectAll) next.delete(colId);
+      else next.set(colId, new Set());
+      return next;
+    });
+    setGridSelection(EMPTY_SELECTION);
+  }, []);
+
   const clearCategoryFilter = useCallback((colId: string) => {
     setCategoryFilters((prev) => {
       if (!prev.has(colId)) return prev;
@@ -1025,6 +1036,7 @@ export default function DatasetDataGrid({
         onClose={() => setFilterMenu(null)}
         onClearFilter={clearCategoryFilter}
         onToggleFilter={toggleCategoryFilter}
+        onSetAllFilter={setAllCategoryFilter}
       />
       {!readOnly && (
         <AddRowsModal
