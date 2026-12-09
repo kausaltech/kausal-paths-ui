@@ -78,7 +78,7 @@ const ImpactDisplay = (props: ImpactDisplayProps) => {
   return (
     <StyledDisplayWrapper>
       <StyledDisplayHeader $muted={muted}>
-        {t('emissions-impact')}
+        {t('action-impact')}
         {impactName && ` (${impactName})`}
       </StyledDisplayHeader>
       <StyledItemsWrapper>
