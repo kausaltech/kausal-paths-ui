@@ -383,11 +383,13 @@ export default function ModelEditorNav() {
     <Paper
       sx={{
         position: 'absolute',
-        top: 12,
-        left: 12,
+        top: { xs: 8, sm: 12 },
+        left: { xs: 8, sm: 12 },
         zIndex: (theme) => theme.zIndex.appBar,
         borderRadius: 1,
-        width: 360,
+        // On small screens the nav spans the full viewport width with an even,
+        // tighter margin; from `sm` up it keeps its fixed desktop width.
+        width: { xs: 'calc(100% - 16px)', sm: 360 },
         boxShadow: (theme) => theme.shadows[3],
       }}
     >

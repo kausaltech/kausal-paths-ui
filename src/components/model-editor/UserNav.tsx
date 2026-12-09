@@ -13,6 +13,7 @@ import {
   MenuItem,
   Paper,
   Typography,
+  useMediaQuery,
 } from '@mui/material';
 
 import { useTranslations } from 'next-intl';
@@ -43,6 +44,9 @@ export default function UserNav() {
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const pathname = usePathname();
   const router = useRouter();
+  // On small screens the menu collapses to just the avatar and moves to the
+  // bottom-right corner so it doesn't overlap the main navigation.
+  const isSmallScreen = useMediaQuery((theme) => theme.breakpoints.down('sm'));
 
   if (!session?.user) return null;
 
@@ -62,10 +66,12 @@ export default function UserNav() {
     <Paper
       sx={{
         position: 'absolute',
-        top: 12,
-        right: 12,
+        top: { xs: 'auto', sm: 12 },
+        // Clears React Flow's attribution in the corner of the graph view.
+        bottom: { xs: 24, sm: 'auto' },
+        right: { xs: 8, sm: 12 },
         zIndex: (theme) => theme.zIndex.appBar,
-        borderRadius: 1,
+        borderRadius: { xs: '50%', sm: 1 },
         boxShadow: (theme) => theme.shadows[3],
       }}
     >
@@ -84,11 +90,11 @@ export default function UserNav() {
           alignItems: 'center',
           gap: 0.75,
           pl: 0.5,
-          pr: 1,
+          pr: { xs: 0.5, sm: 1 },
           py: 0.5,
           cursor: 'pointer',
           userSelect: 'none',
-          borderRadius: 1,
+          borderRadius: { xs: '50%', sm: 1 },
           '&:hover': { bgcolor: 'action.hover' },
           '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' },
         }}
@@ -103,17 +109,19 @@ export default function UserNav() {
         >
           {initials}
         </Avatar>
-        <Typography variant="body2" sx={{ fontWeight: 500, fontSize: 13 }}>
-          {firstName}
-        </Typography>
-        <ChevronDown size={10} />
+        <Box sx={{ display: { xs: 'none', sm: 'contents' } }}>
+          <Typography variant="body2" sx={{ fontWeight: 500, fontSize: 13 }}>
+            {firstName}
+          </Typography>
+          <ChevronDown size={10} />
+        </Box>
       </Box>
       <Menu
         anchorEl={anchorEl}
         open={Boolean(anchorEl)}
         onClose={() => setAnchorEl(null)}
-        transformOrigin={{ horizontal: 'right', vertical: 'top' }}
-        anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
+        transformOrigin={{ horizontal: 'right', vertical: isSmallScreen ? 'bottom' : 'top' }}
+        anchorOrigin={{ horizontal: 'right', vertical: isSmallScreen ? 'top' : 'bottom' }}
       >
         <MenuItem disabled sx={{ opacity: '1 !important' }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0 }}>

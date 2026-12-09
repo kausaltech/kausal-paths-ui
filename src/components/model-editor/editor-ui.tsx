@@ -197,7 +197,7 @@ export function useCreateEditorUiController({
           duration: 400,
         });
       } else {
-        await fitView({ nodes: [{ id: node.id }], maxZoom: 1.2, duration: 400, padding: 0.4 });
+        await fitView({ nodes: [{ id: node.id }], maxZoom: 1.2, duration: 400, padding: '14%' });
       }
       return { status: 'focused', nodeId: node.id };
     },

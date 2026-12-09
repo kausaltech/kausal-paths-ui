@@ -8,8 +8,8 @@ import {
   type Node,
   type NodeProps,
   Position,
-  type ReactFlowState,
-  useStore,
+  type ViewportStore,
+  useViewportStore,
 } from '@xyflow/react';
 import { useTranslations } from 'next-intl';
 import {
@@ -60,7 +60,7 @@ const defaultInteraction: NodeGraphInteraction = {
 
 export const NodeGraphInteractionContext = createContext<NodeGraphInteraction>(defaultInteraction);
 
-const zoomSelector = (s: ReactFlowState) => s.transform[2] >= 0.7;
+const zoomSelector = (s: ViewportStore) => s.transform[2] >= 0.7;
 
 export type NodeStyle = { bg: string; border: string; icon: ReactElement; label: string };
 
@@ -352,7 +352,7 @@ export type ElkNodeType = Node<ElkNodeData, 'elk'>;
 
 const ElkNode: FC<NodeProps<ElkNodeType>> = ({ id, data }: NodeProps<ElkNodeType>) => {
   const t = useTranslations('model-editor');
-  const showContent = useStore(zoomSelector);
+  const showContent = useViewportStore(zoomSelector);
   const { highlightedNodeIds, activeNodeId, onHiddenContextClick, dimmedNodeIds } = use(
     NodeGraphInteractionContext
   );

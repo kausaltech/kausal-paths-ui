@@ -2,7 +2,7 @@
 
 import { type ReactNode, useEffect } from 'react';
 
-import { Box, ScopedCssBaseline } from '@mui/material';
+import { Box, GlobalStyles, ScopedCssBaseline } from '@mui/material';
 import { ThemeProvider } from '@mui/material/styles';
 
 import '@fontsource-variable/inter';
@@ -41,6 +41,10 @@ export default function ModelEditorShell({ children }: { children: ReactNode }) 
 
   return (
     <ThemeProvider theme={createEditorTheme}>
+      {/* The editor doesn't load the public site's global stylesheet, and
+          ScopedCssBaseline only resets its own subtree, so the browser's
+          default body margin would otherwise inset the full-viewport shell. */}
+      <GlobalStyles styles={{ body: { margin: 0 } }} />
       <ScopedCssBaseline
         sx={{
           position: 'relative',

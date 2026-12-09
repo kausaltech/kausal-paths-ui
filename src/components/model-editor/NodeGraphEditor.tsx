@@ -1,7 +1,15 @@
 import { Suspense, memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 
-import { Alert, Box, Button, CircularProgress, Drawer, Snackbar } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  Drawer,
+  Snackbar,
+  useMediaQuery,
+} from '@mui/material';
 
 import { useReactiveVar, useSuspenseQuery } from '@apollo/client/react';
 import { AssistantIntegration } from '@paths-assistant/client';
@@ -21,7 +29,7 @@ import {
   ReactFlowProvider,
   useReactFlow,
 } from '@xyflow/react';
-import '@xyflow/react/dist/style.css';
+import '@xyflow/react/style.css';
 import { useTranslations } from 'next-intl';
 
 import type {
@@ -123,6 +131,8 @@ const FlowCanvas = memo(function FlowCanvas({
   const t = useTranslations('model-editor');
   const searchParams = useSearchParams();
   const { setEdges, setNodes } = useReactFlow<ElkNodeType>();
+  // The minimap takes up too much of a phone-sized canvas to be worth it.
+  const isSmallScreen = useMediaQuery((theme) => theme.breakpoints.down('sm'));
   const readOnly = useIsEditorReadOnly();
   const createEdge = useCreateEdge();
   const [isConnecting, setIsConnecting] = useState(false);
@@ -265,16 +275,17 @@ const FlowCanvas = memo(function FlowCanvas({
       nodesDraggable={!readOnly}
       nodesConnectable={!readOnly && !isConnecting}
       nodeDragThreshold={NODE_POINTER_THRESHOLD}
-      nodeClickDistance={NODE_POINTER_THRESHOLD}
       minZoom={0.2}
       maxZoom={5}
-      fitViewOptions={{ maxZoom: 1, padding: 0.2 }}
+      fitViewOptions={{ maxZoom: 1, padding: '8%' }}
+      // The editor has no dark theme; don't let React Flow follow the OS setting.
+      forceColorMode="light"
     >
       <Background color="#f0f0f0" />
       <Controls>
         <NodeDisplaySettingsMenu onResetLayout={onResetLayout} />
       </Controls>
-      <MiniMap nodeStrokeWidth={3} />
+      {!isSmallScreen && <MiniMap nodeStrokeWidth={3} />}
       <Snackbar
         open={connectionError !== null}
         onClose={() => setConnectionError(null)}
