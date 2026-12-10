@@ -16,9 +16,18 @@ import { ChevronRight, Plus, X } from 'react-bootstrap-icons';
 import { type EditorScenarioFieldsFragment, ScenarioKind } from '@/common/__generated__/graphql';
 import { useEditorApolloContext } from '../useEditorApolloContext';
 import { useIsEditorReadOnly } from '../useIsEditorReadOnly';
+import { sessionScenario } from './ScenarioDetailsPanel';
+import UnsavedChangesBox from './UnsavedChangesBox';
 import { GET_EDITOR_SCENARIOS, GET_SCENARIO_ACTION_COUNT } from './queries';
 import { roleLabelKey } from './roles';
-import { NEW_SCENARIO, scenarioPanelVar, selectScenario } from './state';
+import {
+  NEW_SCENARIO,
+  draftOf,
+  scenarioDraftsVar,
+  scenarioPanelVar,
+  selectScenario,
+} from './state';
+import { type SessionScenario, type UnsavedChanges, unsavedCount } from './useSaveSessionScenario';
 
 /**
  * The row's figures: how many actions are on in the scenario, and how many
@@ -70,15 +79,25 @@ function ScenarioFigures({
 
 function ScenarioRow({
   scenario,
+  session,
   selected,
   open,
+  readOnly,
 }: {
   scenario: EditorScenarioFieldsFragment;
+  /** The session's unsaved changes, when they were made on this scenario. */
+  session: SessionScenario | null;
   selected: boolean;
   open: boolean;
+  readOnly: boolean;
 }) {
   const t = useTranslations('model-editor');
   const roleKey = roleLabelKey(scenario.kind);
+  // With the session's changes on it, this scenario is what the graph shows, modified.
+  const active = scenario.isActive || session !== null;
+  const draft = draftOf(useReactiveVar(scenarioDraftsVar), scenario.uuid);
+  const unsaved: UnsavedChanges = { scenario, draft, session };
+  const count = unsavedCount(unsaved);
 
   return (
     <Box component="li" sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>
@@ -101,10 +120,12 @@ function ScenarioRow({
         <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 0.75 }}>
             <Typography sx={{ fontSize: 14, fontWeight: 500, mr: 0.25 }}>
-              {scenario.name}
+              {count > 0
+                ? t('scenarios-session-modified-name', { name: scenario.name })
+                : scenario.name}
             </Typography>
             {roleKey && <Chip label={t(roleKey)} size="small" variant="outlined" />}
-            {scenario.isActive && (
+            {active && (
               <Tooltip title={t('scenarios-active-desc')} arrow describeChild>
                 <Chip label={t('scenarios-active')} size="small" color="primary" />
               </Tooltip>
@@ -139,6 +160,14 @@ function ScenarioRow({
           <ChevronRight size={14} aria-hidden />
         </Box>
       </ButtonBase>
+      {/* Outside the row's button: these are actions of their own. */}
+      <Box sx={{ px: 2, pb: 1.5, '&:empty': { display: 'none' } }}>
+        <UnsavedChangesBox
+          unsaved={unsaved}
+          readOnly={readOnly}
+          description={t('scenarios-unsaved-count', { count })}
+        />
+      </Box>
     </Box>
   );
 }
@@ -153,7 +182,8 @@ type Props = {
  * The Scenarios side panel of the node graph view: the model's scenarios with
  * their role, state and main figures. Clicking one opens its details on top of the list. The
  * visitor's own custom scenario lives in the session rather than in the model,
- * so it is not a row here.
+ * so it is not a row here: its changes
+ * are shown on the row of the scenario they were made on, as unsaved changes to it.
  */
 export default function ScenariosPanel({ open, onClose }: Props) {
   const t = useTranslations('model-editor');
@@ -168,6 +198,7 @@ export default function ScenariosPanel({ open, onClose }: Props) {
   const scenarios = (data?.instance.model.scenarios ?? []).filter(
     (scenario) => scenario.kind !== ScenarioKind.Custom
   );
+  const session = sessionScenario(data?.instance.model.activeScenario);
 
   return (
     <Box
@@ -221,7 +252,9 @@ export default function ScenariosPanel({ open, onClose }: Props) {
               <ScenarioRow
                 key={scenario.uuid}
                 scenario={scenario}
+                session={session?.baseUuid === scenario.uuid ? session : null}
                 selected={scenario.uuid === selected}
+                readOnly={readOnly}
                 open={open}
               />
             ))}

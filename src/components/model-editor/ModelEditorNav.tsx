@@ -56,6 +56,7 @@ import {
   type EditorDimensionSearchListQueryVariables,
   type EditorNodeSearchListQueryVariables,
   NodeStatus,
+  ScenarioKind,
 } from '@/common/__generated__/graphql';
 import { nodeFiltersOpenVar, nodeFiltersVar } from '@/common/cache';
 import { useInstance } from '@/common/instance';
@@ -114,6 +115,13 @@ const GET_ACTIVE_SCENARIO: TypedDocumentNode<
     activeScenario {
       id
       name
+      kind
+      customizedParameters
+      # For the session's custom scenario: the scenario its changes were made on.
+      baseScenario {
+        id
+        name
+      }
     }
   }
 `;
@@ -249,6 +257,16 @@ function ActiveScenarioIndicator() {
   const panelOpen = useReactiveVar(scenarioPanelVar).open;
   const scenario = data?.activeScenario ?? null;
   if (!scenario) return null;
+  // The session's own changes are shown as the scenario they were made on, modified.
+  const base = scenario.kind === ScenarioKind.Custom ? scenario.baseScenario : null;
+  let label = scenario.name;
+  if (base) {
+    // With no changes left, the session computes exactly what the base does.
+    label =
+      scenario.customizedParameters.length > 0
+        ? t('scenarios-session-modified-name', { name: base.name })
+        : base.name;
+  }
 
   return (
     // `describeChild` keeps the scenario name as the button's accessible name.
@@ -271,7 +289,7 @@ function ActiveScenarioIndicator() {
         }}
       >
         <Typography variant="caption" noWrap sx={{ fontSize: 11 }}>
-          {scenario.name}
+          {label}
         </Typography>
       </Button>
     </Tooltip>

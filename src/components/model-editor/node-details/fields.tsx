@@ -88,9 +88,6 @@ type LiveTextFieldProps = {
   value: string;
   onCommit: (next: string) => Promise<unknown>;
   placeholder?: string;
-  /** Several lines of text; Enter then adds a line instead of committing. */
-  multiline?: boolean;
-  disabled?: boolean;
 };
 
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
@@ -114,14 +111,7 @@ function SaveStatusLabel({ status }: { status: SaveStatus }) {
 // Local-draft text input. The component is keyed on `nodeId` at the call site,
 // so React remounts it when the user navigates between nodes — initializing
 // `draft` from the new server value without an effect.
-export function LiveTextField({
-  label,
-  value,
-  onCommit,
-  placeholder,
-  multiline,
-  disabled,
-}: LiveTextFieldProps) {
+export function LiveTextField({ label, value, onCommit, placeholder }: LiveTextFieldProps) {
   const [draft, setDraft] = useState(value);
   const [status, setStatus] = useState<SaveStatus>('idle');
 
@@ -151,16 +141,13 @@ export function LiveTextField({
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => {
-          if (!multiline && e.key === 'Enter' && !e.shiftKey) {
+          if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
             (e.target as HTMLInputElement).blur();
           }
         }}
         size="small"
         fullWidth
-        multiline={multiline}
-        minRows={multiline ? 3 : undefined}
-        disabled={disabled}
         placeholder={placeholder}
         slotProps={{ input: { sx: { fontSize: 13 } } }}
       />

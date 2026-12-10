@@ -73,8 +73,11 @@ export function useScenarioMutations() {
     };
 
     return {
-      /** Returns the UUID of the created scenario. */
-      async createScenario(this: void, input: CreateScenarioInput): Promise<string> {
+      /** Returns the created scenario's UUID and the id that `model(scenario:)` takes. */
+      async createScenario(
+        this: void,
+        input: CreateScenarioInput
+      ): Promise<{ uuid: string; id: string }> {
         const result = await write(() =>
           createMutation({
             ...options,
@@ -85,7 +88,7 @@ export function useScenarioMutations() {
         const payload = result.data?.instanceEditor.createScenario;
         if (payload?.__typename === 'OperationInfo') throw rejection(payload);
         if (!payload) throw new Error('No scenario returned');
-        return payload.uuid;
+        return { uuid: payload.uuid, id: payload.id };
       },
 
       /**

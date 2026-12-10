@@ -13,83 +13,43 @@ import {
   Select,
   Switch,
   TextField,
+  type Theme,
   Typography,
+  alpha,
 } from '@mui/material';
 
-import { useQuery } from '@apollo/client/react';
+import { skipToken, useQuery } from '@apollo/client/react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { ChevronDown, ChevronRight } from 'react-bootstrap-icons';
 
 import {
   type EditorScenarioFieldsFragment,
-  type EditorScenarioParameterFragment,
   type EditorScenarioValuesQuery,
   ParameterOwner,
 } from '@/common/__generated__/graphql';
 import { useEditorApolloContext } from '../useEditorApolloContext';
-import { GET_SCENARIO_VALUES } from './queries';
-import { useScenarioMutations } from './useScenarioMutations';
+import { GET_EDITOR_SCENARIOS, GET_SCENARIO_VALUES, GET_SESSION_VALUES } from './queries';
+import { type ValueChange, setDraftValue } from './state';
+import { type UnsavedChanges, sessionOnlyIds, useUnsavedActions } from './useSaveSessionScenario';
+import {
+  ENABLED,
+  type Parameter,
+  type Value,
+  effectiveValues,
+  enabledParameterId,
+  parameterDefault,
+  parameterValue,
+  sameValue,
+  withValue,
+} from './values';
 
 type Scenario = EditorScenarioFieldsFragment;
-type Parameter = EditorScenarioParameterFragment;
 type Action = EditorScenarioValuesQuery['instance']['model']['actions'][number];
-type Value = boolean | number | string;
-type Commit = (parameterId: string, change: { value: Value } | { reset: true }) => Promise<void>;
-
-/** Local id of the parameter every action has for its on/off switch. */
-const ENABLED = 'enabled';
-
-function enabledParameterId(action: Action): string {
-  return `${action.id}.${ENABLED}`;
-}
-
-function parameterValue(param: Parameter): Value | null {
-  switch (param.__typename) {
-    case 'BoolParameterType':
-      return param.boolValue ?? null;
-    case 'NumberParameterType':
-      return param.numberValue ?? null;
-    case 'StringParameterType':
-      return param.stringValue ?? null;
-    case 'ChoiceParameterType':
-      return param.choiceValue ?? null;
-    default:
-      return null;
-  }
-}
-
-function parameterDefault(param: Parameter): Value | null {
-  switch (param.__typename) {
-    case 'BoolParameterType':
-      return param.boolDefault ?? null;
-    case 'NumberParameterType':
-      return param.numberDefault ?? null;
-    case 'StringParameterType':
-      return param.stringDefault ?? null;
-    case 'ChoiceParameterType':
-      return param.choiceDefault ?? null;
-    default:
-      return null;
-  }
-}
-
-/** The effective value of everything a scenario can set, by parameter id. */
-function effectiveValues(data: EditorScenarioValuesQuery): Map<string, Value | null> {
-  const values = new Map<string, Value | null>();
-  for (const param of data.instance.model.parameters) values.set(param.id, parameterValue(param));
-  for (const action of data.instance.model.actions) {
-    for (const param of action.parameters) values.set(param.id, parameterValue(param));
-    values.set(enabledParameterId(action), action.isEnabled);
-  }
-  return values;
-}
-
-function sameValue(a: Value | null, b: Value): boolean {
-  if (typeof a === 'number' && typeof b === 'number') {
-    return Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
-  }
-  return a === b;
-}
+/**
+ * Record an edit as an unsaved change; nothing is stored until Save.
+ * `onGraph` says the session can hold the change, so that the graph shows it.
+ */
+type Commit = (parameterId: string, change: ValueChange, onGraph: boolean) => void;
 
 const rowSx = {
   display: 'grid',
@@ -99,29 +59,74 @@ const rowSx = {
   minHeight: 36,
 } as const;
 
+/** A row with an unsaved change: the tint the editor keeps for unsaved state. */
+const unsavedRowSx = {
+  ...rowSx,
+  mx: -1,
+  px: 1,
+  borderRadius: 1,
+  backgroundColor: (theme: Theme) => alpha(theme.palette.warning.main, 0.16),
+} as const;
+
+type UnsavedEntry = {
+  /**
+   * Where the change is held. The session's changes are what the graph is
+   * computed with. A change the session cannot hold (a parameter visitors may
+   * not change, or the removal of a value) is kept in the panel and reaches
+   * the graph when it is saved.
+   */
+  source: 'panel' | 'session';
+  /** The unsaved value; null when the session's cannot be read, or for a reset. */
+  value: Value | null;
+  /** The change removes the scenario's own value, so that the row follows its fallback. */
+  reset: boolean;
+};
+
+/** The unsaved value changes on the scenario shown. */
+type Unsaved = {
+  entries: ReadonlyMap<string, UnsavedEntry>;
+  /** Store one change in the scenario, or drop it. */
+  resolve: (parameterId: string, how: 'save' | 'discard') => void;
+};
+
 const widgetCellSx = { display: 'flex', justifyContent: 'flex-end', minWidth: 0 } as const;
+
+/** What a row computes with when the scenario does not set its value. */
+type Fallback =
+  /** The value the model gives the parameter, or the state an action declares. */
+  | 'model'
+  /** The scenario's own setting for the actions it does not name. */
+  | 'scenario-setting';
 
 /**
  * Says where a row's value comes from. "Scenario": this scenario sets it; the
- * label is then a menu that can hand the value back to the default.
- * "Default": the scenario does not set it and follows the default.
+ * label is then a menu that can hand the value back to the fallback. Otherwise
+ * the label names the fallback the row follows: "Model" or "Scenario setting".
+ *
+ * The word "default" is kept out of these labels on purpose. It names a
+ * scenario role, and the default scenario's values are not what another
+ * scenario falls back to.
  */
 function ValueLabel({
   overridden,
   valueText,
-  defaultText,
+  fallback,
+  fallbackText,
   disabled,
-  onFollowDefault,
+  onFollowFallback,
 }: {
   overridden: boolean;
   valueText: string;
+  fallback: Fallback;
   /** What the value would be without the scenario's own; unknown when undefined. */
-  defaultText?: string;
+  fallbackText?: string;
   disabled: boolean;
-  onFollowDefault: () => void;
+  onFollowFallback: () => void;
 }) {
   const t = useTranslations('model-editor');
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const unsetLabel =
+    fallback === 'model' ? t('scenarios-value-model') : t('scenarios-value-scenario-setting');
 
   if (!overridden || disabled) {
     return (
@@ -132,7 +137,7 @@ function ValueLabel({
           color: overridden ? 'text.primary' : 'text.secondary',
         }}
       >
-        {overridden ? t('scenarios-value-scenario') : t('scenarios-value-default')}
+        {overridden ? t('scenarios-value-scenario') : unsetLabel}
       </Typography>
     );
   }
@@ -160,18 +165,77 @@ function ValueLabel({
         <MenuItem
           onClick={() => {
             setAnchor(null);
-            onFollowDefault();
+            onFollowFallback();
           }}
         >
           <ListItemText
-            primary={t('scenarios-follow-default')}
+            primary={
+              fallback === 'model'
+                ? t('scenarios-follow-model-value')
+                : t('scenarios-follow-scenario-setting')
+            }
             secondary={
-              defaultText !== undefined
-                ? t('scenarios-follow-default-currently', { value: defaultText })
+              fallbackText !== undefined
+                ? t('scenarios-follow-currently', { value: fallbackText })
                 : undefined
             }
             slotProps={{ primary: { sx: { fontSize: 13 } }, secondary: { sx: { fontSize: 12 } } }}
           />
+        </MenuItem>
+      </Menu>
+    </>
+  );
+}
+
+/** The label of a row with an unsaved change: a menu to save or discard that one change. */
+function UnsavedLabel({
+  readOnly,
+  busy,
+  onSave,
+  onDiscard,
+}: {
+  readOnly: boolean;
+  busy: boolean;
+  onSave: () => void;
+  onDiscard: () => void;
+}) {
+  const t = useTranslations('model-editor');
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  return (
+    <>
+      <Button
+        size="small"
+        color="inherit"
+        disabled={busy}
+        onClick={(e) => setAnchor(e.currentTarget)}
+        endIcon={<ChevronDown size={10} />}
+        aria-haspopup="menu"
+        aria-expanded={anchor !== null}
+        sx={{ textTransform: 'none', fontSize: 12, fontWeight: 600, justifyContent: 'flex-start' }}
+      >
+        {t('scenarios-value-unsaved')}
+      </Button>
+      <Menu anchorEl={anchor} open={anchor !== null} onClose={() => setAnchor(null)}>
+        {/* Nothing can be stored in the published preview; a change can still be dropped. */}
+        {!readOnly && (
+          <MenuItem
+            sx={{ fontSize: 13 }}
+            onClick={() => {
+              setAnchor(null);
+              onSave();
+            }}
+          >
+            {t('scenarios-unsaved-save-one')}
+          </MenuItem>
+        )}
+        <MenuItem
+          sx={{ fontSize: 13 }}
+          onClick={() => {
+            setAnchor(null);
+            onDiscard();
+          }}
+        >
+          {t('scenarios-unsaved-discard-one')}
         </MenuItem>
       </Menu>
     </>
@@ -242,7 +306,8 @@ function CommitInput({
   );
 }
 
-function useValueText() {
+/** Formats a parameter's value for reading: On/Off, a number with its unit, a choice's label. */
+export function useValueText() {
   const t = useTranslations('model-editor');
   const format = useFormatter();
   return (param: Parameter | null, value: Value | null): string => {
@@ -263,14 +328,17 @@ function useValueText() {
 
 function ParameterRow({
   param,
-  scenario,
+  modelValueKnown,
   overridden,
+  unsaved,
   readOnly,
   busy,
   commit,
 }: {
   param: Parameter;
-  scenario: Scenario;
+  unsaved: Unsaved | null;
+  /** Whether the API's default for the parameter is its model value; see `ScenarioValuesSection`. */
+  modelValueKnown: boolean;
   overridden: boolean;
   readOnly: boolean;
   busy: boolean;
@@ -280,20 +348,23 @@ function ParameterRow({
   const valueText = useValueText();
   const value = parameterValue(param);
   const frameworkOwned = param.owner === ParameterOwner.Framework;
-  const disabled = readOnly || frameworkOwned || busy;
+  // An unsaved change is shown in place of the stored value. It is saved or
+  // discarded from its label's menu; only one made in this panel can be edited further.
+  const entry = unsaved?.entries.get(param.id);
+  const isUnsaved = entry !== undefined;
+  const shown = entry && !entry.reset ? withValue(param, entry.value) : param;
+  const disabled = readOnly || frameworkOwned || busy || entry?.reset === true;
   const label = param.label ?? param.nodeRelativeId ?? param.id;
-  const set = (next: Value) => void commit(param.id, { value: next });
-  // In the default scenario the default is the scenario's own value, so there
-  // is nothing else to show the value would fall back to.
-  const fallback = scenario.isDefault ? null : parameterDefault(param);
+  const set = (next: Value) => commit(param.id, { value: next }, param.isCustomizable);
+  const modelValue = modelValueKnown ? parameterDefault(param) : null;
 
   let widget: ReactNode;
-  switch (param.__typename) {
+  switch (shown.__typename) {
     case 'BoolParameterType':
       widget = (
         <Switch
           size="small"
-          checked={param.boolValue ?? false}
+          checked={shown.boolValue ?? false}
           disabled={disabled}
           onChange={(e) => set(e.target.checked)}
           slotProps={{ input: { 'aria-label': label } }}
@@ -304,13 +375,13 @@ function ParameterRow({
       widget = (
         <CommitInput
           // Remounted when the stored value changes, so the draft starts from it.
-          key={String(param.numberValue)}
-          value={param.numberValue === null ? '' : String(param.numberValue)}
+          key={String(shown.numberValue)}
+          value={shown.numberValue === null ? '' : String(shown.numberValue)}
           number
-          unit={param.unit?.short}
-          min={param.minValue}
-          max={param.maxValue}
-          step={param.step}
+          unit={shown.unit?.short}
+          min={shown.minValue}
+          max={shown.maxValue}
+          step={shown.step}
           label={label}
           disabled={disabled}
           onCommit={(next) => set(Number(next))}
@@ -320,8 +391,8 @@ function ParameterRow({
     case 'StringParameterType':
       widget = (
         <CommitInput
-          key={param.stringValue ?? ''}
-          value={param.stringValue ?? ''}
+          key={shown.stringValue ?? ''}
+          value={shown.stringValue ?? ''}
           label={label}
           disabled={disabled}
           onCommit={set}
@@ -333,13 +404,13 @@ function ParameterRow({
         <Select
           size="small"
           fullWidth
-          value={param.choiceValue ?? ''}
+          value={shown.choiceValue ?? ''}
           disabled={disabled}
           onChange={(e) => set(e.target.value)}
           inputProps={{ 'aria-label': label }}
           sx={{ fontSize: 13 }}
         >
-          {param.choices.map((choice) => (
+          {shown.choices.map((choice) => (
             <MenuItem key={choice.id} value={choice.id} sx={{ fontSize: 13 }}>
               {choice.label ?? choice.id}
             </MenuItem>
@@ -356,11 +427,19 @@ function ParameterRow({
   }
 
   return (
-    <Box sx={rowSx}>
+    <Box sx={isUnsaved ? unsavedRowSx : rowSx}>
       <Box sx={{ minWidth: 0 }}>
         <Typography sx={{ fontSize: 13 }} title={param.description ?? undefined}>
           {label}
         </Typography>
+        {entry && (
+          <Typography sx={{ fontSize: 11, color: 'text.secondary' }}>
+            {entry.reset
+              ? t('scenarios-unsaved-reset')
+              : t('scenarios-unsaved-stored', { value: valueText(param, value) })}
+            {entry.source === 'panel' && ` · ${t('scenarios-unsaved-not-on-graph')}`}
+          </Typography>
+        )}
         {frameworkOwned && (
           <Typography sx={{ fontSize: 11, color: 'text.secondary' }}>
             {t('scenarios-set-by-framework')}
@@ -368,13 +447,23 @@ function ParameterRow({
         )}
       </Box>
       <Box sx={widgetCellSx}>{widget}</Box>
-      <ValueLabel
-        overridden={overridden}
-        valueText={valueText(param, value)}
-        defaultText={fallback === null ? undefined : valueText(param, fallback)}
-        disabled={disabled}
-        onFollowDefault={() => void commit(param.id, { reset: true })}
-      />
+      {isUnsaved && unsaved ? (
+        <UnsavedLabel
+          readOnly={readOnly}
+          busy={busy}
+          onSave={() => unsaved.resolve(param.id, 'save')}
+          onDiscard={() => unsaved.resolve(param.id, 'discard')}
+        />
+      ) : (
+        <ValueLabel
+          overridden={overridden}
+          valueText={valueText(param, value)}
+          fallback="model"
+          fallbackText={modelValue === null ? undefined : valueText(param, modelValue)}
+          disabled={disabled}
+          onFollowFallback={() => commit(param.id, { reset: true }, false)}
+        />
+      )}
     </Box>
   );
 }
@@ -383,33 +472,49 @@ function ActionRow({
   action,
   scenario,
   overrides,
+  defaultOverrides,
+  unsaved,
   readOnly,
   busyId,
   commit,
 }: {
   action: Action;
+  unsaved: Unsaved | null;
   scenario: Scenario;
   overrides: ReadonlySet<string>;
+  defaultOverrides: ReadonlySet<string>;
   readOnly: boolean;
   busyId: string | null;
   commit: Commit;
 }) {
   const t = useTranslations('model-editor');
   const valueText = useValueText();
-  const [expanded, setExpanded] = useState(false);
   const enabledId = enabledParameterId(action);
   // The switch is the row itself; the rest are the action's own parameters.
   const ownParameters = action.parameters.filter((param) => param.nodeRelativeId !== ENABLED);
-  const disabled = readOnly || busyId === enabledId;
+  // Open when a parameter inside has an unsaved change, so that it is not
+  // hidden, until the user opens or closes the row themselves.
+  const [userExpanded, setUserExpanded] = useState<boolean | null>(null);
+  const expanded =
+    userExpanded ?? ownParameters.some((param) => unsaved?.entries.has(param.id) ?? false);
+  const entry = unsaved?.entries.get(enabledId);
+  const isUnsaved = entry !== undefined;
+  const enabled =
+    entry && !entry.reset && typeof entry.value === 'boolean' ? entry.value : action.isEnabled;
+  const busy = busyId === enabledId;
+  const disabled = readOnly || busy || entry?.reset === true;
+  // The switch is a parameter of the action; visitors may change it unless the model says otherwise.
+  const customizable =
+    action.parameters.find((param) => param.nodeRelativeId === ENABLED)?.isCustomizable ?? true;
 
   return (
     <Box>
-      <Box sx={rowSx}>
+      <Box sx={isUnsaved ? unsavedRowSx : rowSx}>
         <Box sx={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
           {ownParameters.length > 0 ? (
             <IconButton
               size="small"
-              onClick={() => setExpanded((prev) => !prev)}
+              onClick={() => setUserExpanded(!expanded)}
               aria-expanded={expanded}
               aria-label={t('scenarios-action-parameters', { name: action.name })}
               sx={{ ml: -0.75, mr: 0.25 }}
@@ -419,26 +524,51 @@ function ActionRow({
           ) : (
             <Box sx={{ width: 22, flexShrink: 0 }} />
           )}
-          <Typography noWrap sx={{ fontSize: 13 }} title={action.name}>
-            {action.name}
-          </Typography>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography noWrap sx={{ fontSize: 13 }} title={action.name}>
+              {action.name}
+            </Typography>
+            {entry && (
+              <Typography sx={{ fontSize: 11, color: 'text.secondary' }}>
+                {entry.reset
+                  ? t('scenarios-unsaved-reset')
+                  : t('scenarios-unsaved-stored', { value: valueText(null, action.isEnabled) })}
+                {entry.source === 'panel' && ` · ${t('scenarios-unsaved-not-on-graph')}`}
+              </Typography>
+            )}
+          </Box>
         </Box>
         <Box sx={widgetCellSx}>
           <Switch
             size="small"
-            checked={action.isEnabled}
+            checked={enabled}
             disabled={disabled}
-            onChange={(e) => void commit(enabledId, { value: e.target.checked })}
+            onChange={(e) => commit(enabledId, { value: e.target.checked }, customizable)}
             slotProps={{ input: { 'aria-label': action.name } }}
           />
         </Box>
-        <ValueLabel
-          overridden={overrides.has(enabledId)}
-          valueText={valueText(null, action.isEnabled)}
-          defaultText={scenario.isDefault ? undefined : valueText(null, scenario.allActionsEnabled)}
-          disabled={disabled}
-          onFollowDefault={() => void commit(enabledId, { reset: true })}
-        />
+        {isUnsaved && unsaved ? (
+          <UnsavedLabel
+            readOnly={readOnly}
+            busy={busy}
+            onSave={() => unsaved.resolve(enabledId, 'save')}
+            onDiscard={() => unsaved.resolve(enabledId, 'discard')}
+          />
+        ) : (
+          <ValueLabel
+            overridden={overrides.has(enabledId)}
+            valueText={valueText(null, action.isEnabled)}
+            // An action the default scenario does not name takes the state the
+            // action declares, which the API does not give; in any other
+            // scenario it takes the scenario's own setting for such actions.
+            fallback={scenario.isDefault ? 'model' : 'scenario-setting'}
+            fallbackText={
+              scenario.isDefault ? undefined : valueText(null, scenario.allActionsEnabled)
+            }
+            disabled={disabled}
+            onFollowFallback={() => commit(enabledId, { reset: true }, false)}
+          />
+        )}
       </Box>
       {expanded && (
         <Box
@@ -454,8 +584,9 @@ function ActionRow({
             <ParameterRow
               key={param.id}
               param={param}
-              scenario={scenario}
+              modelValueKnown={!scenario.isDefault && !defaultOverrides.has(param.id)}
               overridden={overrides.has(param.id)}
+              unsaved={unsaved}
               readOnly={readOnly}
               busy={busyId === param.id}
               commit={commit}
@@ -487,7 +618,8 @@ function GroupTitle({ children }: { children: ReactNode }) {
 }
 
 type Props = {
-  scenario: Scenario;
+  /** The scenario with its unsaved changes: the panel's own edits and the session's. */
+  unsaved: UnsavedChanges;
   readOnly: boolean;
   /** Reports a failed or refused write to the panel; null clears it. */
   onError: (message: string | null) => void;
@@ -496,13 +628,21 @@ type Props = {
 /**
  * The values a scenario computes with: a switch per action, each action's own
  * parameters, and the model's global parameters. Every row says whether the
- * scenario sets the value or follows the default.
+ * scenario sets the value or follows the model's.
+ *
+ * Nothing here is stored as it is edited. An edit becomes an unsaved change:
+ * its row is tinted and shows the new value with the stored one beside it,
+ * until it is saved or discarded, from the row's own label or for the whole
+ * scenario. The session's changes, made on the graph, are shown the same way.
  */
-export default function ScenarioValuesSection({ scenario, readOnly, onError }: Props) {
+export default function ScenarioValuesSection({ unsaved: changes, readOnly, onError }: Props) {
   const t = useTranslations('model-editor');
   const editorContext = useEditorApolloContext();
-  const { setParameter } = useScenarioMutations();
+  const { scenario, draft, session } = changes;
+  const { saveOne, discardOne, setSessionValue } = useUnsavedActions();
   const [busyId, setBusyId] = useState<string | null>(null);
+  // Served from the cache the list panel keeps current.
+  const { data: scenarioList } = useQuery(GET_EDITOR_SCENARIOS, { context: editorContext });
   const { data, error, refetch } = useQuery(GET_SCENARIO_VALUES, {
     variables: { scenario: scenario.id },
     context: editorContext,
@@ -510,22 +650,23 @@ export default function ScenarioValuesSection({ scenario, readOnly, onError }: P
     // the session's active scenario.
     fetchPolicy: 'no-cache',
   });
+  const { data: sessionData } = useQuery(
+    GET_SESSION_VALUES,
+    // Uncached for the reason given at the query.
+    session ? { context: editorContext, fetchPolicy: 'no-cache' } : skipToken
+  );
 
-  const commit: Commit = async (parameterId, change) => {
+  const resolveUnsaved = async (parameterId: string, how: 'save' | 'discard') => {
     onError(null);
     setBusyId(parameterId);
     try {
-      await setParameter(scenario.uuid, parameterId, change, { refetchGraph: scenario.isActive });
-      const result = await refetch();
-      // The backend drops a value that equals the parameter's own default,
-      // which loses a value the scenario needs when its fallback is something
-      // else. Say so, rather than let the row snap back without a word.
-      if ('value' in change && result.data) {
-        const stored = effectiveValues(result.data).get(parameterId);
-        if (stored !== undefined && !sameValue(stored, change.value)) {
-          onError(t('scenarios-value-not-stored'));
-        }
+      if (how === 'save') {
+        const { stored } = await saveOne(changes, parameterId);
+        if (!stored) onError(t('scenarios-value-not-stored'));
+      } else {
+        await discardOne(changes, parameterId);
       }
+      await refetch();
     } catch (err) {
       onError(err instanceof Error && err.message ? err.message : t('common-save-failed'));
     } finally {
@@ -545,6 +686,68 @@ export default function ScenarioValuesSection({ scenario, readOnly, onError }: P
   }
 
   const overrides = new Set(scenario.parameterOverrides.map((override) => override.parameterId));
+  // The API's `defaultValue` is the default scenario's value when that scenario
+  // sets the parameter, and the model value otherwise. Another scenario falls
+  // back to the model value, so the figure is only shown when the two agree.
+  const defaultOverrides = new Set(
+    (scenarioList?.instance.model.scenarios ?? [])
+      .filter((item) => item.isDefault)
+      .flatMap((item) => item.parameterOverrides.map((override) => override.parameterId))
+  );
+  const storedValues = effectiveValues(data.instance.model);
+  const entries = new Map<string, UnsavedEntry>();
+  if (session && sessionData) {
+    const current = effectiveValues(sessionData.instance.model);
+    for (const id of sessionOnlyIds(changes)) {
+      entries.set(id, { source: 'session', value: current.get(id) ?? null, reset: false });
+    }
+  }
+  for (const [id, change] of Object.entries(draft.values)) {
+    entries.set(
+      id,
+      'value' in change
+        ? { source: 'panel', value: change.value, reset: false }
+        : { source: 'panel', value: null, reset: true }
+    );
+  }
+  const unsaved: Unsaved = {
+    entries,
+    resolve: (parameterId, how) => void resolveUnsaved(parameterId, how),
+  };
+
+  /** Keep the change in the panel: the graph does not show it until it is saved. */
+  const keepInPanel = (parameterId: string, change: ValueChange) => {
+    // Setting a value back to the stored one is not a change, unless the
+    // session has a change of its own there that the edit replaces.
+    const backToStored =
+      'value' in change &&
+      !session?.parameterIds.includes(parameterId) &&
+      sameValue(storedValues.get(parameterId) ?? null, change.value);
+    setDraftValue(scenario.uuid, parameterId, backToStored ? undefined : change);
+  };
+
+  /** Put the change in the session, so that the graph is computed with it. */
+  const showOnGraph = async (parameterId: string, value: Value) => {
+    setBusyId(parameterId);
+    try {
+      await setSessionValue(parameterId, value);
+      // The session's change replaces an edit the panel kept for the same value.
+      setDraftValue(scenario.uuid, parameterId, undefined);
+    } catch {
+      // The session refuses what visitors may not change. The edit is not
+      // lost: it stays unsaved in the panel, marked as not on the graph.
+      keepInPanel(parameterId, { value });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const commit: Commit = (parameterId, change, onGraph) => {
+    onError(null);
+    if (onGraph && 'value' in change) void showOnGraph(parameterId, change.value);
+    else keepInPanel(parameterId, change);
+  };
+
   const { actions, parameters } = data.instance.model;
   const groups = [...data.instance.actionGroups].sort((a, b) => a.order - b.order);
   const groupIds = new Set(groups.map((group) => group.id));
@@ -578,6 +781,8 @@ export default function ScenarioValuesSection({ scenario, readOnly, onError }: P
               action={action}
               scenario={scenario}
               overrides={overrides}
+              defaultOverrides={defaultOverrides}
+              unsaved={unsaved}
               readOnly={readOnly}
               busyId={busyId}
               commit={commit}
@@ -596,8 +801,9 @@ export default function ScenarioValuesSection({ scenario, readOnly, onError }: P
           <ParameterRow
             key={param.id}
             param={param}
-            scenario={scenario}
+            modelValueKnown={!scenario.isDefault && !defaultOverrides.has(param.id)}
             overridden={overrides.has(param.id)}
+            unsaved={unsaved}
             readOnly={readOnly}
             busy={busyId === param.id}
             commit={commit}

@@ -7,12 +7,18 @@ import type {
   DeleteEditorScenarioMutationVariables,
   EditorActivateScenarioMutation,
   EditorActivateScenarioMutationVariables,
+  EditorResetSessionMutation,
+  EditorResetSessionMutationVariables,
   EditorScenarioActionCountQuery,
   EditorScenarioActionCountQueryVariables,
   EditorScenarioValuesQuery,
   EditorScenarioValuesQueryVariables,
   EditorScenariosQuery,
   EditorScenariosQueryVariables,
+  EditorSessionValuesQuery,
+  EditorSessionValuesQueryVariables,
+  EditorSetSessionParameterMutation,
+  EditorSetSessionParameterMutationVariables,
   SetEditorScenarioParameterMutation,
   SetEditorScenarioParameterMutationVariables,
   UpdateEditorScenarioMutation,
@@ -52,6 +58,17 @@ export const GET_EDITOR_SCENARIOS: TypedDocumentNode<
       model {
         scenarios {
           ...EditorScenarioFields
+        }
+        # The session's own scenario when it is the custom one: what it changes, and on top of what.
+        activeScenario {
+          id
+          kind
+          customizedParameters
+          baseScenario {
+            id
+            uuid
+            name
+          }
         }
       }
     }
@@ -147,6 +164,48 @@ export const ACTIVATE_SCENARIO: TypedDocumentNode<
   }
 `;
 
+/**
+ * Change a value in the session, as a visitor's own change does: the graph is
+ * computed with it at once, and nothing is stored in the model. The backend
+ * refuses a parameter that visitors may not change.
+ */
+export const SET_SESSION_PARAMETER: TypedDocumentNode<
+  EditorSetSessionParameterMutation,
+  EditorSetSessionParameterMutationVariables
+> = gql`
+  mutation EditorSetSessionParameter(
+    $id: ID!
+    $numberValue: Float
+    $boolValue: Boolean
+    $stringValue: String
+  ) {
+    setParameter(
+      id: $id
+      numberValue: $numberValue
+      boolValue: $boolValue
+      stringValue: $stringValue
+    ) {
+      ok
+    }
+  }
+`;
+
+/**
+ * Drop the changes the session has made on top of its base scenario: one of
+ * them, or all when no id is given. When none are left the backend falls back
+ * to the default scenario, so activate the base again afterwards to stay on it.
+ */
+export const RESET_SESSION: TypedDocumentNode<
+  EditorResetSessionMutation,
+  EditorResetSessionMutationVariables
+> = gql`
+  mutation EditorResetSession($id: ID) {
+    resetParameter(id: $id) {
+      ok
+    }
+  }
+`;
+
 const EDITOR_SCENARIO_PARAMETER = gql`
   fragment EditorScenarioParameter on ParameterInterface {
     __typename
@@ -155,6 +214,7 @@ const EDITOR_SCENARIO_PARAMETER = gql`
     label
     description
     owner
+    isCustomizable
     ... on BoolParameterType {
       boolValue: value
       boolDefault: defaultValue
@@ -216,6 +276,35 @@ export const GET_SCENARIO_VALUES: TypedDocumentNode<
           group {
             id
           }
+          parameters {
+            ...EditorScenarioParameter
+          }
+        }
+      }
+    }
+  }
+  ${EDITOR_SCENARIO_PARAMETER}
+`;
+
+/**
+ * The values the session computes with right now, which for a custom scenario
+ * include the visitor's own changes. Send it with `fetchPolicy: 'no-cache'`.
+ */
+export const GET_SESSION_VALUES: TypedDocumentNode<
+  EditorSessionValuesQuery,
+  EditorSessionValuesQueryVariables
+> = gql`
+  query EditorSessionValues {
+    instance {
+      id
+      model {
+        parameters {
+          ...EditorScenarioParameter
+        }
+        actions {
+          id
+          name
+          isEnabled
           parameters {
             ...EditorScenarioParameter
           }
