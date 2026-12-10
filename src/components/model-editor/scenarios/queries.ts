@@ -7,8 +7,12 @@ import type {
   DeleteEditorScenarioMutationVariables,
   EditorActivateScenarioMutation,
   EditorActivateScenarioMutationVariables,
+  EditorScenarioValuesQuery,
+  EditorScenarioValuesQueryVariables,
   EditorScenariosQuery,
   EditorScenariosQueryVariables,
+  SetEditorScenarioParameterMutation,
+  SetEditorScenarioParameterMutationVariables,
   UpdateEditorScenarioMutation,
   UpdateEditorScenarioMutationVariables,
 } from '@/common/__generated__/graphql';
@@ -139,4 +143,116 @@ export const ACTIVATE_SCENARIO: TypedDocumentNode<
       }
     }
   }
+`;
+
+const EDITOR_SCENARIO_PARAMETER = gql`
+  fragment EditorScenarioParameter on ParameterInterface {
+    __typename
+    id
+    nodeRelativeId
+    label
+    description
+    owner
+    ... on BoolParameterType {
+      boolValue: value
+      boolDefault: defaultValue
+    }
+    ... on NumberParameterType {
+      numberValue: value
+      numberDefault: defaultValue
+      minValue
+      maxValue
+      step
+      unit {
+        id
+        short
+      }
+    }
+    ... on StringParameterType {
+      stringValue: value
+      stringDefault: defaultValue
+    }
+    ... on ChoiceParameterType {
+      choiceValue: value
+      choiceDefault: defaultValue
+      choices {
+        id
+        label
+      }
+    }
+  }
+`;
+
+/**
+ * What one scenario computes with: each action's switch and own parameters,
+ * and the global parameters, at their effective values in that scenario.
+ *
+ * Send this with `fetchPolicy: 'no-cache'`. Parameters and actions are cached
+ * by id, so a cached result would overwrite the values of the session's
+ * active scenario with those of the scenario being inspected.
+ */
+export const GET_SCENARIO_VALUES: TypedDocumentNode<
+  EditorScenarioValuesQuery,
+  EditorScenarioValuesQueryVariables
+> = gql`
+  query EditorScenarioValues($scenario: ID!) {
+    instance {
+      id
+      actionGroups {
+        id
+        name
+        order
+      }
+      model(scenario: $scenario) {
+        parameters {
+          ...EditorScenarioParameter
+        }
+        actions {
+          id
+          name
+          isEnabled
+          group {
+            id
+          }
+          parameters {
+            ...EditorScenarioParameter
+          }
+        }
+      }
+    }
+  }
+  ${EDITOR_SCENARIO_PARAMETER}
+`;
+
+/** Set (or, with `reset`, clear) the value one scenario gives a parameter. */
+export const SET_SCENARIO_PARAMETER: TypedDocumentNode<
+  SetEditorScenarioParameterMutation,
+  SetEditorScenarioParameterMutationVariables
+> = gql`
+  mutation SetEditorScenarioParameter(
+    $instanceId: ID!
+    $parameterId: String!
+    $value: JSON
+    $scenarioId: String!
+    $reset: Boolean!
+    $version: UUID
+  ) {
+    instanceEditor(instanceId: $instanceId, version: $version) {
+      setInstanceParameter(
+        parameterId: $parameterId
+        value: $value
+        scenarioId: $scenarioId
+        reset: $reset
+      ) {
+        __typename
+        ... on InstanceType {
+          id
+        }
+        ... on OperationInfo {
+          ...EditorOperationInfoFields
+        }
+      }
+    }
+  }
+  ${EDITOR_OPERATION_INFO_FIELDS}
 `;

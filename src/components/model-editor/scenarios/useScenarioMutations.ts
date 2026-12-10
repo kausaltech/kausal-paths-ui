@@ -3,11 +3,20 @@ import { useMemo } from 'react';
 import { CombinedGraphQLErrors } from '@apollo/client/errors';
 import { useApolloClient, useMutation } from '@apollo/client/react';
 
-import type { CreateScenarioInput, UpdateScenarioInput } from '@/common/__generated__/graphql';
+import type {
+  CreateScenarioInput,
+  SetEditorScenarioParameterMutationVariables,
+  UpdateScenarioInput,
+} from '@/common/__generated__/graphql';
 import { useInstance } from '@/common/instance';
 import { draftHeadTokenVar, staleVersionNotificationVar } from '../queries';
 import { useEditorApolloContext } from '../useEditorApolloContext';
-import { CREATE_SCENARIO, DELETE_SCENARIO, UPDATE_SCENARIO } from './queries';
+import {
+  CREATE_SCENARIO,
+  DELETE_SCENARIO,
+  SET_SCENARIO_PARAMETER,
+  UPDATE_SCENARIO,
+} from './queries';
 
 /** The backend refused the change; `message` is its reason, meant for the user. */
 export class ScenarioRejectedError extends Error {}
@@ -34,6 +43,7 @@ export function useScenarioMutations() {
   const [createMutation] = useMutation(CREATE_SCENARIO);
   const [updateMutation] = useMutation(UPDATE_SCENARIO);
   const [deleteMutation] = useMutation(DELETE_SCENARIO);
+  const [setParameterMutation] = useMutation(SET_SCENARIO_PARAMETER);
 
   return useMemo(() => {
     const instanceId = instance.id;
@@ -106,6 +116,51 @@ export function useScenarioMutations() {
         const payload = result.data?.instanceEditor.deleteScenario;
         if (payload) throw rejection(payload);
       },
+
+      /**
+       * Set the value a scenario gives a parameter, or with `reset` remove it so
+       * that the scenario follows the default again. An action's own parameter
+       * is addressed as `<action id>.<parameter id>`.
+       *
+       * @param refetchGraph the scenario is the active one, so the graph's numbers change
+       */
+      async setParameter(
+        this: void,
+        scenarioId: string,
+        parameterId: string,
+        change: { value: boolean | number | string } | { reset: true },
+        { refetchGraph = false }: { refetchGraph?: boolean } = {}
+      ): Promise<void> {
+        const reset = 'reset' in change;
+        const result = await write(() =>
+          setParameterMutation({
+            ...options,
+            variables: {
+              instanceId,
+              parameterId,
+              scenarioId,
+              // The generated JSON scalar type admits objects and arrays only; the
+              // setter takes the parameter's bare value.
+              value: (reset
+                ? null
+                : change.value) as SetEditorScenarioParameterMutationVariables['value'],
+              reset,
+              version: draftHeadTokenVar(),
+            },
+            refetchQueries: refetchGraph ? [...SCENARIO_QUERIES, 'NodeGraph'] : SCENARIO_QUERIES,
+          })
+        );
+        const payload = result.data?.instanceEditor.setInstanceParameter;
+        if (payload?.__typename === 'OperationInfo') throw rejection(payload);
+      },
     };
-  }, [instance.id, client, editorContext, createMutation, updateMutation, deleteMutation]);
+  }, [
+    instance.id,
+    client,
+    editorContext,
+    createMutation,
+    updateMutation,
+    deleteMutation,
+    setParameterMutation,
+  ]);
 }

@@ -438,6 +438,11 @@ export type OutputPortRefInput = {
   portId?: string | null | undefined;
 };
 
+export enum ParameterOwner {
+  Framework = 'FRAMEWORK',
+  Instance = 'INSTANCE'
+}
+
 export type PipelineConfigInput = {
   description?: string | null | undefined;
   operations: Record<string, unknown> | unknown[];
@@ -2071,6 +2076,58 @@ export type EditorActivateScenarioMutationVariables = Exact<{
 
 
 export type EditorActivateScenarioMutation = { __typename: 'Mutation', activateScenario: { __typename: 'ActivateScenarioResult', ok: boolean, activeScenario: { __typename: 'ScenarioType', id: string, name: string, isActive: boolean } } };
+
+type EditorScenarioParameter_BoolParameterType_Fragment = { __typename: 'BoolParameterType', id: string, nodeRelativeId: string | null, label: string | null, description: string | null, owner: ParameterOwner, boolValue: boolean | null, boolDefault: boolean | null };
+
+type EditorScenarioParameter_ChoiceParameterType_Fragment = { __typename: 'ChoiceParameterType', id: string, nodeRelativeId: string | null, label: string | null, description: string | null, owner: ParameterOwner, choiceValue: string | null, choiceDefault: string | null, choices: Array<{ __typename: 'ParameterChoiceType', id: string, label: string | null }> };
+
+type EditorScenarioParameter_NumberParameterType_Fragment = { __typename: 'NumberParameterType', minValue: number | null, maxValue: number | null, step: number | null, id: string, nodeRelativeId: string | null, label: string | null, description: string | null, owner: ParameterOwner, numberValue: number | null, numberDefault: number | null, unit: { __typename: 'UnitType', id: string, short: string } | null };
+
+type EditorScenarioParameter_StringParameterType_Fragment = { __typename: 'StringParameterType', id: string, nodeRelativeId: string | null, label: string | null, description: string | null, owner: ParameterOwner, stringValue: string | null, stringDefault: string | null };
+
+type EditorScenarioParameter_UnknownParameterType_Fragment = { __typename: 'UnknownParameterType', id: string, nodeRelativeId: string | null, label: string | null, description: string | null, owner: ParameterOwner };
+
+export type EditorScenarioParameterFragment =
+  | EditorScenarioParameter_BoolParameterType_Fragment
+  | EditorScenarioParameter_ChoiceParameterType_Fragment
+  | EditorScenarioParameter_NumberParameterType_Fragment
+  | EditorScenarioParameter_StringParameterType_Fragment
+  | EditorScenarioParameter_UnknownParameterType_Fragment
+;
+
+export type EditorScenarioValuesQueryVariables = Exact<{
+  scenario: string | number;
+}>;
+
+
+export type EditorScenarioValuesQuery = { __typename: 'Query', instance: { __typename: 'InstanceType', id: string, actionGroups: Array<{ __typename: 'ActionGroupType', id: string, name: string, order: number }>, model: { __typename: 'InstanceModel', parameters: Array<
+        | { __typename: 'BoolParameterType', id: string, nodeRelativeId: string | null, label: string | null, description: string | null, owner: ParameterOwner, boolValue: boolean | null, boolDefault: boolean | null }
+        | { __typename: 'ChoiceParameterType', id: string, nodeRelativeId: string | null, label: string | null, description: string | null, owner: ParameterOwner, choiceValue: string | null, choiceDefault: string | null, choices: Array<{ __typename: 'ParameterChoiceType', id: string, label: string | null }> }
+        | { __typename: 'NumberParameterType', minValue: number | null, maxValue: number | null, step: number | null, id: string, nodeRelativeId: string | null, label: string | null, description: string | null, owner: ParameterOwner, numberValue: number | null, numberDefault: number | null, unit: { __typename: 'UnitType', id: string, short: string } | null }
+        | { __typename: 'StringParameterType', id: string, nodeRelativeId: string | null, label: string | null, description: string | null, owner: ParameterOwner, stringValue: string | null, stringDefault: string | null }
+        | { __typename: 'UnknownParameterType', id: string, nodeRelativeId: string | null, label: string | null, description: string | null, owner: ParameterOwner }
+      >, actions: Array<{ __typename: 'ActionNode', id: string, name: string, isEnabled: boolean, group: { __typename: 'ActionGroupType', id: string } | null, parameters: Array<
+          | { __typename: 'BoolParameterType', id: string, nodeRelativeId: string | null, label: string | null, description: string | null, owner: ParameterOwner, boolValue: boolean | null, boolDefault: boolean | null }
+          | { __typename: 'ChoiceParameterType', id: string, nodeRelativeId: string | null, label: string | null, description: string | null, owner: ParameterOwner, choiceValue: string | null, choiceDefault: string | null, choices: Array<{ __typename: 'ParameterChoiceType', id: string, label: string | null }> }
+          | { __typename: 'NumberParameterType', minValue: number | null, maxValue: number | null, step: number | null, id: string, nodeRelativeId: string | null, label: string | null, description: string | null, owner: ParameterOwner, numberValue: number | null, numberDefault: number | null, unit: { __typename: 'UnitType', id: string, short: string } | null }
+          | { __typename: 'StringParameterType', id: string, nodeRelativeId: string | null, label: string | null, description: string | null, owner: ParameterOwner, stringValue: string | null, stringDefault: string | null }
+          | { __typename: 'UnknownParameterType', id: string, nodeRelativeId: string | null, label: string | null, description: string | null, owner: ParameterOwner }
+        > }> } } };
+
+export type SetEditorScenarioParameterMutationVariables = Exact<{
+  instanceId: string | number;
+  parameterId: string;
+  value?: Record<string, unknown> | unknown[] | null | undefined;
+  scenarioId: string;
+  reset: boolean;
+  version?: string | null | undefined;
+}>;
+
+
+export type SetEditorScenarioParameterMutation = { __typename: 'Mutation', instanceEditor: { __typename: 'InstanceEditorMutation', setInstanceParameter:
+      | { __typename: 'InstanceType', id: string }
+      | { __typename: 'OperationInfo', messages: Array<{ __typename: 'OperationMessage', kind: OperationMessageKind, field: string | null, message: string, code: string | null }> }
+     } };
 
 export type PersonGroupOperationMessagesFragment = { __typename: 'OperationInfo', messages: Array<{ __typename: 'OperationMessage', kind: OperationMessageKind, message: string, field: string | null }> };
 

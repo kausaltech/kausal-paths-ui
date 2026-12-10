@@ -32,6 +32,7 @@ import { type EditorScenarioFieldsFragment, ScenarioKind } from '@/common/__gene
 import { FieldLabel, LiveTextField } from '../node-details/fields';
 import { useEditorApolloContext } from '../useEditorApolloContext';
 import { useIsEditorReadOnly } from '../useIsEditorReadOnly';
+import ScenarioValuesSection from './ScenarioValuesSection';
 import { ACTIVATE_SCENARIO, GET_EDITOR_SCENARIOS } from './queries';
 import { CREATABLE_ROLES, type CreatableRole, roleLabelKey } from './roles';
 import { NEW_SCENARIO, selectScenario } from './state';
@@ -362,6 +363,7 @@ function ExistingScenario({ scenario, onClose }: { scenario: Scenario; onClose: 
             onCommit={(next) => save({ allActionsEnabled: next }, scenario.isActive)}
           />
         )}
+        <ScenarioValuesSection scenario={scenario} readOnly={readOnly} onError={setError} />
       </PanelBody>
       <PanelFooter>
         {!readOnly && (
