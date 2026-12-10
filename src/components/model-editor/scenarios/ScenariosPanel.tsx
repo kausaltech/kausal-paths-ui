@@ -1,76 +1,93 @@
-import { Box, Chip, CircularProgress, IconButton, Tooltip, Typography } from '@mui/material';
+import {
+  Box,
+  Button,
+  ButtonBase,
+  Chip,
+  CircularProgress,
+  IconButton,
+  Tooltip,
+  Typography,
+} from '@mui/material';
 
-import { useQuery } from '@apollo/client/react';
+import { useQuery, useReactiveVar } from '@apollo/client/react';
 import { useTranslations } from 'next-intl';
-import { X } from 'react-bootstrap-icons';
+import { ChevronRight, Plus, X } from 'react-bootstrap-icons';
 
-import { type EditorScenariosQuery, ScenarioKind } from '@/common/__generated__/graphql';
+import { type EditorScenarioFieldsFragment, ScenarioKind } from '@/common/__generated__/graphql';
 import { useEditorApolloContext } from '../useEditorApolloContext';
+import { useIsEditorReadOnly } from '../useIsEditorReadOnly';
 import { GET_EDITOR_SCENARIOS } from './queries';
+import { roleLabelKey } from './roles';
+import { NEW_SCENARIO, scenarioPanelVar, selectScenario } from './state';
 
-type EditorScenario = EditorScenariosQuery['instance']['model']['scenarios'][number];
-
-/** Translation key of a scenario's role chip; ordinary scenarios have none. */
-const ROLE_LABEL_KEYS = {
-  [ScenarioKind.Default]: 'scenarios-role-default',
-  [ScenarioKind.Baseline]: 'scenarios-role-baseline',
-  [ScenarioKind.ProgressTracking]: 'scenarios-role-progress-tracking',
-} as const;
-
-function roleLabelKey(kind: ScenarioKind | null) {
-  if (kind === null || kind === ScenarioKind.Custom) return null;
-  return ROLE_LABEL_KEYS[kind];
-}
-
-function ScenarioRow({ scenario }: { scenario: EditorScenario }) {
+function ScenarioRow({
+  scenario,
+  selected,
+}: {
+  scenario: EditorScenarioFieldsFragment;
+  selected: boolean;
+}) {
   const t = useTranslations('model-editor');
   const roleKey = roleLabelKey(scenario.kind);
 
   return (
-    <Box
-      component="li"
-      sx={{
-        px: 2,
-        py: 1.5,
-        borderBottom: '1px solid',
-        borderColor: 'divider',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 0.5,
-      }}
-    >
-      <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 0.75 }}>
-        <Typography sx={{ fontSize: 14, fontWeight: 500, mr: 0.25 }}>{scenario.name}</Typography>
-        {roleKey && <Chip label={t(roleKey)} size="small" variant="outlined" />}
-        {scenario.isActive && (
-          <Tooltip title={t('scenarios-active-desc')} arrow describeChild>
-            <Chip label={t('scenarios-active')} size="small" color="primary" />
-          </Tooltip>
-        )}
-        {!scenario.isSelectable && (
-          <Chip
-            label={t('scenarios-hidden-from-visitors')}
-            size="small"
-            variant="outlined"
-            sx={{ color: 'text.secondary', borderStyle: 'dashed' }}
-          />
-        )}
-      </Box>
-      {scenario.description && (
-        <Typography
-          variant="body2"
-          sx={{
-            fontSize: 12,
-            color: 'text.secondary',
-            display: '-webkit-box',
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: 'vertical',
-            overflow: 'hidden',
-          }}
-        >
-          {scenario.description}
-        </Typography>
-      )}
+    <Box component="li" sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>
+      <ButtonBase
+        onClick={() => selectScenario(scenario.uuid)}
+        aria-current={selected ? 'true' : undefined}
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 1,
+          width: '100%',
+          px: 2,
+          py: 1.5,
+          textAlign: 'left',
+          backgroundColor: selected ? 'action.selected' : undefined,
+          '&:hover': { backgroundColor: selected ? 'action.selected' : 'action.hover' },
+          '&.Mui-focusVisible': { backgroundColor: 'action.focus' },
+        }}
+      >
+        <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 0.75 }}>
+            <Typography sx={{ fontSize: 14, fontWeight: 500, mr: 0.25 }}>
+              {scenario.name}
+            </Typography>
+            {roleKey && <Chip label={t(roleKey)} size="small" variant="outlined" />}
+            {scenario.isActive && (
+              <Tooltip title={t('scenarios-active-desc')} arrow describeChild>
+                <Chip label={t('scenarios-active')} size="small" color="primary" />
+              </Tooltip>
+            )}
+            {!scenario.isSelectable && (
+              <Chip
+                label={t('scenarios-hidden-from-visitors')}
+                size="small"
+                variant="outlined"
+                sx={{ color: 'text.secondary', borderStyle: 'dashed' }}
+              />
+            )}
+          </Box>
+          {scenario.description && (
+            <Typography
+              variant="body2"
+              sx={{
+                fontSize: 12,
+                color: 'text.secondary',
+                display: '-webkit-box',
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: 'vertical',
+                overflow: 'hidden',
+              }}
+            >
+              {scenario.description}
+            </Typography>
+          )}
+        </Box>
+        <Box sx={{ color: 'text.disabled', display: 'flex', flexShrink: 0 }}>
+          <ChevronRight size={14} aria-hidden />
+        </Box>
+      </ButtonBase>
     </Box>
   );
 }
@@ -83,12 +100,15 @@ type Props = {
 
 /**
  * The Scenarios side panel of the node graph view: the model's scenarios with
- * their role and state. The visitor's own custom scenario lives in the session
- * rather than in the model, so it is not a row here.
+ * their role and state. Clicking one opens its details on top of the list. The
+ * visitor's own custom scenario lives in the session rather than in the model,
+ * so it is not a row here.
  */
 export default function ScenariosPanel({ open, onClose }: Props) {
   const t = useTranslations('model-editor');
   const editorContext = useEditorApolloContext();
+  const readOnly = useIsEditorReadOnly();
+  const selected = useReactiveVar(scenarioPanelVar).selected;
   const { data, loading, error } = useQuery(GET_EDITOR_SCENARIOS, {
     fetchPolicy: 'cache-and-network',
     context: editorContext,
@@ -147,11 +167,28 @@ export default function ScenariosPanel({ open, onClose }: Props) {
         {scenarios.length > 0 && (
           <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
             {scenarios.map((scenario) => (
-              <ScenarioRow key={scenario.uuid} scenario={scenario} />
+              <ScenarioRow
+                key={scenario.uuid}
+                scenario={scenario}
+                selected={scenario.uuid === selected}
+              />
             ))}
           </Box>
         )}
       </Box>
+      {!readOnly && (
+        <Box sx={{ px: 2, py: 1.5, borderTop: '1px solid', borderColor: 'divider', flexShrink: 0 }}>
+          <Button
+            variant="outlined"
+            size="small"
+            startIcon={<Plus size={16} />}
+            onClick={() => selectScenario(NEW_SCENARIO)}
+            sx={{ textTransform: 'none' }}
+          >
+            {t('scenarios-add')}
+          </Button>
+        </Box>
+      )}
     </Box>
   );
 }

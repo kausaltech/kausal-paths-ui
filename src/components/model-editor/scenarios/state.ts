@@ -28,6 +28,16 @@ export function closeScenarioPanel(): void {
   scenarioPanelVar(CLOSED);
 }
 
+/** Sentinel for `selected`: the details panel shows a scenario that is not created yet. */
+export const NEW_SCENARIO = 'new';
+
+/** Show a scenario in the details panel on top of the list; null closes the details. */
+export function selectScenario(selected: string | null): void {
+  const state = scenarioPanelVar();
+  if (!state.open || state.selected === selected) return;
+  scenarioPanelVar({ open: true, selected });
+}
+
 export function toggleScenarioPanel(): void {
   if (scenarioPanelVar().open) closeScenarioPanel();
   else openScenarioPanel();

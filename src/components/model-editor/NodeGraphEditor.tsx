@@ -77,8 +77,9 @@ import {
   getNodeBorderColor,
 } from './nodeGraphTransforms';
 import { GET_NODE_GRAPH, type NodeFieldOverrides, nodeGraphOverridesVar } from './queries';
+import ScenarioDetailsPanel from './scenarios/ScenarioDetailsPanel';
 import ScenariosPanel from './scenarios/ScenariosPanel';
-import { closeScenarioPanel, scenarioPanelVar } from './scenarios/state';
+import { closeScenarioPanel, scenarioPanelVar, selectScenario } from './scenarios/state';
 import { useCreateEdge } from './useCreateEdge';
 import { useEditorApolloContext } from './useEditorApolloContext';
 import { useEditorPublishState } from './useEditorPublishState';
@@ -601,7 +602,8 @@ function FlowEditor(props: {
   // the right edge of the canvas, so only one of them is open at a time: opening
   // one closes the other two.
   const wizardOpen = useReactiveVar(actionWizardVar).open;
-  const scenariosOpen = useReactiveVar(scenarioPanelVar).open;
+  const { open: scenariosOpen, selected: selectedScenario } = useReactiveVar(scenarioPanelVar);
+  const scenarioOverlayOpen = scenariosOpen && selectedScenario !== null;
   useEffect(() => {
     if (!wizardOpen) return;
     inspectNode(null, 'user');
@@ -719,10 +721,23 @@ function FlowEditor(props: {
                 variant="persistent"
                 anchor="right"
                 open={scenariosOpen}
-                slotProps={{ paper: { sx: basePanelPaperSx(false) } }}
+                slotProps={{
+                  paper: {
+                    // With the details panel on top, the list is a strip that closes it.
+                    onClick: () => {
+                      if (scenarioOverlayOpen) selectScenario(null);
+                    },
+                    sx: basePanelPaperSx(scenarioOverlayOpen),
+                  },
+                }}
               >
                 <ScenariosPanel open={scenariosOpen} onClose={closeScenarioPanel} />
               </Drawer>
+              <ScenarioDetailsPanel
+                selected={scenarioOverlayOpen ? selectedScenario : null}
+                onClose={() => selectScenario(null)}
+                width={OVERLAY_DRAWER_WIDTH}
+              />
               <MetricsDrawer
                 nodeId={overlay?.kind === 'metrics' ? overlay.nodeId : null}
                 nodeName={overlay?.kind === 'metrics' ? overlay.nodeName : null}
