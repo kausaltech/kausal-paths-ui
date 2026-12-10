@@ -2002,6 +2002,11 @@ export type ModelEditorMetricDimensionFieldsFragment = { __typename: 'MetricDime
 
 export type ModelEditorDimensionalMetricFieldsFragment = { __typename: 'DimensionalMetricType', id: string, name: string, measureDatapointYears: Array<number>, years: Array<number>, values: Array<number>, stackable: boolean, forecastFrom: number | null, unit: { __typename: 'UnitType', id: string, short: string, long: string, htmlShort: string, htmlLong: string }, dimensions: Array<{ __typename: 'MetricDimensionType', id: string, originalId: string | null, label: string, helpText: string | null, kind: DimensionKind, categories: Array<{ __typename: 'MetricDimensionCategoryType', id: string, originalId: string | null, label: string, color: string | null, order: number | null, group: string | null }>, groups: Array<{ __typename: 'MetricDimensionCategoryGroupType', id: string, originalId: string, label: string, color: string | null, order: number | null }> }>, normalizedBy: { __typename: 'NormalizerNodeType', id: string, name: string } | null, goals: Array<{ __typename: 'DimensionalMetricGoalEntry', categories: Array<string>, groups: Array<string>, values: Array<{ __typename: 'MetricYearlyGoalType', year: number, value: number, isInterpolated: boolean }> }> };
 
+export type EditorScenariosQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type EditorScenariosQuery = { __typename: 'Query', instance: { __typename: 'InstanceType', id: string, model: { __typename: 'InstanceModel', scenarios: Array<{ __typename: 'ScenarioType', id: string, uuid: string, name: string, description: string | null, kind: ScenarioKind | null, isDefault: boolean, isActive: boolean, isSelectable: boolean, allActionsEnabled: boolean, parameterOverrides: Array<{ __typename: 'ScenarioParameterOverrideType', parameterId: string, value: Record<string, unknown> | unknown[] }> }> } } };
+
 export type PersonGroupOperationMessagesFragment = { __typename: 'OperationInfo', messages: Array<{ __typename: 'OperationMessage', kind: OperationMessageKind, message: string, field: string | null }> };
 
 export type PersonGroupFieldsFragment = { __typename: 'PersonGroup', id: string, name: string, members: Array<{ __typename: 'User', id: string, email: string, firstName: string, lastName: string }> };

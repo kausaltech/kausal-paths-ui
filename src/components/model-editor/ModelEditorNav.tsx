@@ -50,6 +50,7 @@ import {
 } from 'react-bootstrap-icons';
 
 import {
+  type EditorActiveScenarioQuery,
   type EditorActiveScenarioQueryVariables,
   type EditorDatasetSearchListQueryVariables,
   type EditorDimensionSearchListQueryVariables,
@@ -62,6 +63,8 @@ import { Link as AppLink } from '@/common/links';
 import { useIsDatasetContributor } from './editorAccess';
 import { getModelEditorBase } from './paths';
 import { editorPreviewModeVar, nodeGraphOverridesVar, nodeStatusVar } from './queries';
+import { scenarioPanelVar, toggleScenarioPanel } from './scenarios/state';
+import { useEditorApolloContext } from './useEditorApolloContext';
 import { useEditorPublishState } from './useEditorPublishState';
 
 const GET_NODE_SEARCH_LIST: TypedDocumentNode<
@@ -104,7 +107,7 @@ const GET_DATASET_SEARCH_LIST: TypedDocumentNode<
 `;
 
 const GET_ACTIVE_SCENARIO: TypedDocumentNode<
-  ActiveScenarioQuery,
+  EditorActiveScenarioQuery,
   EditorActiveScenarioQueryVariables
 > = gql`
   query EditorActiveScenario {
@@ -114,10 +117,6 @@ const GET_ACTIVE_SCENARIO: TypedDocumentNode<
     }
   }
 `;
-
-type ActiveScenarioQuery = {
-  activeScenario: { id: string; name: string } | null;
-};
 
 const GET_DIMENSION_SEARCH_LIST: TypedDocumentNode<
   DimensionSearchListQuery,
@@ -236,32 +235,45 @@ const ALL_OUTCOMES_VALUE = '__all__';
  * scenario is session-level state shared with the public UI (selections and
  * action toggles there change it), so without this indicator the editor's
  * numbers can silently reflect a scenario picked elsewhere.
+ *
+ * It is also the entry point to the Scenarios panel: clicking it opens and
+ * closes the panel beside the graph.
  */
 function ActiveScenarioIndicator() {
   const t = useTranslations('model-editor');
+  const editorContext = useEditorApolloContext();
   const { data } = useQuery(GET_ACTIVE_SCENARIO, {
     fetchPolicy: 'cache-and-network',
+    context: editorContext,
   });
+  const panelOpen = useReactiveVar(scenarioPanelVar).open;
   const scenario = data?.activeScenario ?? null;
   if (!scenario) return null;
 
   return (
-    <Tooltip title={t('editor-active-scenario')} arrow>
-      <Box
+    // `describeChild` keeps the scenario name as the button's accessible name.
+    <Tooltip title={t('editor-active-scenario')} arrow describeChild>
+      <Button
+        size="small"
+        color="inherit"
+        onClick={toggleScenarioPanel}
+        aria-expanded={panelOpen}
+        startIcon={<Signpost2 size={12} style={{ flexShrink: 0 }} />}
         sx={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 0.5,
-          color: 'text.secondary',
+          textTransform: 'none',
           minWidth: 0,
+          px: 0.75,
+          py: 0.25,
+          ml: -0.75,
+          color: 'text.secondary',
+          backgroundColor: panelOpen ? 'action.selected' : undefined,
+          '& .MuiButton-startIcon': { mr: 0.5 },
         }}
-        aria-label={t('editor-active-scenario')}
       >
-        <Signpost2 size={12} style={{ flexShrink: 0 }} />
         <Typography variant="caption" noWrap sx={{ fontSize: 11 }}>
           {scenario.name}
         </Typography>
-      </Box>
+      </Button>
     </Tooltip>
   );
 }
