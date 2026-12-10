@@ -662,6 +662,8 @@
   "scenarios-value-scenario": "Szenario",
   "scenarios-value-scenario-value": "Szenariowert",
   "scenarios-values-failed-to-load": "Maßnahmen und Parameter des Szenarios konnten nicht geladen werden",
+  "scenarios-actions-on-count": "{on} von {total} Maßnahmen aktiv",
+  "scenarios-values-set-count": "{count, plural, =0 {keine Parameterwerte gesetzt} one {# Parameterwert gesetzt} other {# Parameterwerte gesetzt}}",
   "settings-desc": "Verwalten Sie Ihre Einstellungen für den Modelleditor.",
   "settings-interface-language": "Sprache der Oberfläche",
   "settings-interface-language-desc": "Die Sprache der Editor-Oberfläche. Dies betrifft nur die Oberfläche — die von Ihnen bearbeiteten Inhalte bleiben in der Sprache des Modells.",

@@ -2114,6 +2114,13 @@ export type EditorScenarioValuesQuery = { __typename: 'Query', instance: { __typ
           | { __typename: 'UnknownParameterType', id: string, nodeRelativeId: string | null, label: string | null, description: string | null, owner: ParameterOwner }
         > }> } } };
 
+export type EditorScenarioActionCountQueryVariables = Exact<{
+  scenario: string | number;
+}>;
+
+
+export type EditorScenarioActionCountQuery = { __typename: 'Query', instance: { __typename: 'InstanceType', id: string, model: { __typename: 'InstanceModel', actions: Array<{ __typename: 'ActionNode', id: string, isEnabled: boolean }> } } };
+
 export type SetEditorScenarioParameterMutationVariables = Exact<{
   instanceId: string | number;
   parameterId: string;

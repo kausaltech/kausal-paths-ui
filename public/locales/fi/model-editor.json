@@ -657,6 +657,8 @@
   "scenarios-value-scenario": "Skenaario",
   "scenarios-value-scenario-value": "Skenaarion arvo",
   "scenarios-values-failed-to-load": "Skenaarion toimenpiteiden ja parametrien lataaminen epäonnistui",
+  "scenarios-actions-on-count": "{on}/{total} toimenpidettä päällä",
+  "scenarios-values-set-count": "{count, plural, =0 {ei asetettuja parametriarvoja} one {# parametriarvo asetettu} other {# parametriarvoa asetettu}}",
   "settings-desc": "Hallitse mallieditorin asetuksiasi.",
   "settings-interface-language": "Käyttöliittymän kieli",
   "settings-interface-language-desc": "Editorin käyttöliittymässä käytettävä kieli. Tämä vaikuttaa vain käyttöliittymään — muokkaamasi sisältö pysyy mallin kielellä.",

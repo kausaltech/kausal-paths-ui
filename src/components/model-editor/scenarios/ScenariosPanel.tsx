@@ -9,23 +9,73 @@ import {
   Typography,
 } from '@mui/material';
 
-import { useQuery, useReactiveVar } from '@apollo/client/react';
+import { skipToken, useQuery, useReactiveVar } from '@apollo/client/react';
 import { useTranslations } from 'next-intl';
 import { ChevronRight, Plus, X } from 'react-bootstrap-icons';
 
 import { type EditorScenarioFieldsFragment, ScenarioKind } from '@/common/__generated__/graphql';
 import { useEditorApolloContext } from '../useEditorApolloContext';
 import { useIsEditorReadOnly } from '../useIsEditorReadOnly';
-import { GET_EDITOR_SCENARIOS } from './queries';
+import { GET_EDITOR_SCENARIOS, GET_SCENARIO_ACTION_COUNT } from './queries';
 import { roleLabelKey } from './roles';
 import { NEW_SCENARIO, scenarioPanelVar, selectScenario } from './state';
+
+/**
+ * The row's figures: how many actions are on in the scenario, and how many
+ * parameter values it sets itself. The action count takes a query per row,
+ * computed against the scenario without activating it.
+ */
+function ScenarioFigures({
+  scenario,
+  open,
+}: {
+  scenario: EditorScenarioFieldsFragment;
+  open: boolean;
+}) {
+  const t = useTranslations('model-editor');
+  const editorContext = useEditorApolloContext();
+  const { data } = useQuery(
+    GET_SCENARIO_ACTION_COUNT,
+    open
+      ? {
+          variables: { scenario: scenario.id },
+          context: editorContext,
+          // Actions are cached by id; a cached result would overwrite their
+          // state in the session's active scenario.
+          fetchPolicy: 'no-cache',
+        }
+      : skipToken
+  );
+  const actions = data?.instance.model.actions;
+  // An action's switch is counted with the actions, not as a parameter value.
+  const valueCount = scenario.parameterOverrides.filter(
+    (override) => !override.parameterId.endsWith('.enabled')
+  ).length;
+
+  return (
+    <Typography variant="body2" sx={{ fontSize: 12, color: 'text.secondary' }}>
+      {actions && actions.length > 0 && (
+        <>
+          {t('scenarios-actions-on-count', {
+            on: actions.filter((action) => action.isEnabled).length,
+            total: actions.length,
+          })}
+          {' · '}
+        </>
+      )}
+      {t('scenarios-values-set-count', { count: valueCount })}
+    </Typography>
+  );
+}
 
 function ScenarioRow({
   scenario,
   selected,
+  open,
 }: {
   scenario: EditorScenarioFieldsFragment;
   selected: boolean;
+  open: boolean;
 }) {
   const t = useTranslations('model-editor');
   const roleKey = roleLabelKey(scenario.kind);
@@ -83,6 +133,7 @@ function ScenarioRow({
               {scenario.description}
             </Typography>
           )}
+          <ScenarioFigures scenario={scenario} open={open} />
         </Box>
         <Box sx={{ color: 'text.disabled', display: 'flex', flexShrink: 0 }}>
           <ChevronRight size={14} aria-hidden />
@@ -100,7 +151,7 @@ type Props = {
 
 /**
  * The Scenarios side panel of the node graph view: the model's scenarios with
- * their role and state. Clicking one opens its details on top of the list. The
+ * their role, state and main figures. Clicking one opens its details on top of the list. The
  * visitor's own custom scenario lives in the session rather than in the model,
  * so it is not a row here.
  */
@@ -171,6 +222,7 @@ export default function ScenariosPanel({ open, onClose }: Props) {
                 key={scenario.uuid}
                 scenario={scenario}
                 selected={scenario.uuid === selected}
+                open={open}
               />
             ))}
           </Box>

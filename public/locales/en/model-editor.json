@@ -698,6 +698,8 @@
   "scenarios-value-scenario": "Scenario",
   "scenarios-value-scenario-value": "Scenario value",
   "scenarios-values-failed-to-load": "Could not load the scenario's actions and parameters",
+  "scenarios-actions-on-count": "{on} of {total} actions on",
+  "scenarios-values-set-count": "{count, plural, =0 {no parameter values set} one {# parameter value set} other {# parameter values set}}",
   "settings-desc": "Manage your preferences for the model editor.",
   "settings-interface-language": "Interface language",
   "settings-interface-language-desc": "The language used for the editor interface. This only affects the editor chrome — the content you edit stays in the model's language.",
