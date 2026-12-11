@@ -197,6 +197,20 @@ export const DATASET_DETAIL_FIELDS = gql`
       }
       previousSibling
       nextSibling
+      qualityOf
+    }
+    qualitySchemes {
+      id
+      identifier
+      name
+      levels {
+        id
+        identifier
+        name
+        description
+        order
+        score
+      }
     }
     dataPoints {
       id
@@ -207,6 +221,12 @@ export const DATASET_DETAIL_FIELDS = gql`
       }
       dimensionCategories {
         uuid
+      }
+      evidence {
+        kind
+        qualityLevel {
+          id
+        }
       }
       comments {
         ...DataPointCommentFields
@@ -491,6 +511,12 @@ export const DATA_POINT_FIELDS = gql`
     }
     dimensionCategories {
       uuid
+    }
+    evidence {
+      kind
+      qualityLevel {
+        id
+      }
     }
   }
 `;

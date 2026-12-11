@@ -18,12 +18,14 @@ import { CheckCircle, Plus } from 'react-bootstrap-icons';
 import type {
   CreateDataSourceInput,
   DataSourceFieldsFragment,
+  DatasetDetailFieldsFragment,
   DatasetSourceReferenceFieldsFragment,
 } from '@/common/__generated__/graphql';
 import { DataPointCommentReviewState } from '@/common/__generated__/graphql';
 import { useIsDatasetContributor } from '../editorAccess';
 import { useEditorDateFormat } from '../useEditorDateFormat';
 import DataPointChangeHistorySection from './DataPointChangeHistorySection';
+import DataPointQualitySection from './DataPointQualitySection';
 import {
   type AddCommentInput,
   AttachSourceForm,
@@ -383,9 +385,10 @@ function DataPointSourcesSection({
 }
 
 // Datapoint details drawer panel: identifies the selected data point with the
-// same category chips the sources panel uses, then shows its comments, data
-// sources, and edit history.
+// same category chips the sources panel uses, then shows its data-quality grade
+// (for a graded dataset), comments, data sources, and edit history.
 export default function DataPointDetailsPanel({
+  dataset,
   dataPointId,
   selectedCell,
   comments,
@@ -396,8 +399,10 @@ export default function DataPointDetailsPanel({
   onAttachSource,
   onDetachSource,
   onCreateDataSource,
+  onGradeChanged,
   readOnly,
 }: {
+  dataset: DatasetDetailFieldsFragment;
   dataPointId: string | null;
   selectedCell: SelectedCell | null;
   comments: readonly CommentWithDataPoint[];
@@ -408,6 +413,7 @@ export default function DataPointDetailsPanel({
   onAttachSource: (dataSourceId: string, dataPointId: string) => Promise<void>;
   onDetachSource: (referenceId: string) => Promise<void>;
   onCreateDataSource: (input: CreateDataSourceInput) => Promise<DataSourceFieldsFragment>;
+  onGradeChanged: () => Promise<unknown>;
   readOnly: boolean;
 }) {
   const t = useTranslations('model-editor');
@@ -422,6 +428,13 @@ export default function DataPointDetailsPanel({
       {dataPointId && selectedCell ? (
         <>
           <SelectedDataPointChips cell={selectedCell} />
+          <DataPointQualitySection
+            key={`quality-${dataPointId}`}
+            dataset={dataset}
+            dataPointId={dataPointId}
+            onGradeChanged={onGradeChanged}
+            readOnly={readOnly}
+          />
           <DataPointCommentsSection
             key={dataPointId}
             dataPointId={dataPointId}

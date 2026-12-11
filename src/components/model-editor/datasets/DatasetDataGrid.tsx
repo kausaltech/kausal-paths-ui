@@ -48,6 +48,7 @@ import {
   useEnsurePortal,
   yearFromColId,
 } from './DatasetDataGridUtils';
+import { levelForScore, projectedMetricIds, qualityLevels } from './data-quality';
 import {
   type GridRow,
   METRIC_COL,
@@ -400,6 +401,11 @@ export default function DatasetDataGrid({
     return w;
   }, [freezeColumns, columnIds, colWidths]);
 
+  // A quality metric derived from grades cannot be typed into: its cells show
+  // the grade letter, and the grade is set in the data point panel.
+  const projected = useMemo(() => projectedMetricIds(dataset), [dataset]);
+  const levels = useMemo(() => qualityLevels(dataset), [dataset]);
+
   const getCellContent = useCallback<DataEditorProps['getCellContent']>(
     (cell: Item) => {
       const [col, row] = cell;
@@ -422,6 +428,19 @@ export default function DatasetDataGrid({
         const year = yearFromColId(colId) ?? -1;
         const isDeleted = isDeletedRow || stagedDeletedYears.has(year);
         const isStagedYear = uncommittedYears.has(year);
+        if (projected.has(gridRow.metricId)) {
+          const level = levelForScore(levels, baseValue);
+          const shown = level?.identifier ?? formatNumber(baseValue);
+          return {
+            kind: GridCellKind.Text,
+            data: shown,
+            displayData: shown,
+            allowOverlay: false,
+            readonly: true,
+            contentAlign: 'center',
+            themeOverride: isDeleted ? { bgCell: DELETED_BG } : { bgCell: LABEL_COL_BG },
+          };
+        }
         // Deletion wins; then pending edits; then staged-add tint.
         const themeOverride = isDeleted
           ? { bgCell: DELETED_BG }
@@ -472,6 +491,8 @@ export default function DatasetDataGrid({
       stagedDeletedRowIds,
       stagedDeletedYears,
       readOnly,
+      projected,
+      levels,
     ]
   );
 
@@ -666,19 +687,21 @@ export default function DatasetDataGrid({
 
   const onCellEdited = useCallback<NonNullable<DataEditorProps['onCellEdited']>>(
     (cell, newValue) => {
+      if (projected.has(rows[cell[1]]?.metricId ?? '')) return;
       editing.applyEdit(cell[1], cell[0], newValue);
     },
-    [editing]
+    [editing, projected, rows]
   );
 
   const onCellsEdited = useCallback<NonNullable<DataEditorProps['onCellsEdited']>>(
     (items) => {
       for (const item of items) {
+        if (projected.has(rows[item.location[1]]?.metricId ?? '')) continue;
         editing.applyEdit(item.location[1], item.location[0], item.value);
       }
       return true;
     },
-    [editing]
+    [editing, projected, rows]
   );
 
   // Multi-cell paste: Glide's default for Number cells doesn't handle

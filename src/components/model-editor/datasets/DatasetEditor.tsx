@@ -597,6 +597,7 @@ export default function DatasetEditor({ datasetId }: Props) {
         <Box sx={{ p: 3, height: '100%', overflowY: 'auto' }}>
           {openPanel === 'datapoint' ? (
             <DataPointDetailsPanel
+              dataset={dataset}
               dataPointId={selectedDataPointId}
               selectedCell={selectedCell}
               comments={commentsWithDataPoint}
@@ -607,6 +608,7 @@ export default function DatasetEditor({ datasetId }: Props) {
               onCreateDataSource={handleCreateDataSource}
               onSubmitComment={submitComment}
               onSetResolved={setResolved}
+              onGradeChanged={() => refetch()}
               readOnly={readOnly}
             />
           ) : (
