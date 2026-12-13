@@ -31,5 +31,13 @@ export const ACTION_PARAMETER_FRAGMENT = gql`
       stringValue: value
       stringDefaultValue: defaultValue
     }
+    ... on ChoiceParameterType {
+      choiceValue: value
+      choiceDefaultValue: defaultValue
+      choices {
+        id
+        label
+      }
+    }
   }
 `;
