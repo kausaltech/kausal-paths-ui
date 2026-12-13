@@ -239,6 +239,18 @@ export enum DesiredOutcome {
   Increasing = 'increasing'
 }
 
+export enum DiagnosisPremiseKind {
+  Belief = 'BELIEF',
+  Parameter = 'PARAMETER',
+  Value = 'VALUE'
+}
+
+/** One category of a dimension. */
+export type DimensionCategoryInput = {
+  category: string | number;
+  dimension: string | number;
+};
+
 export type DimensionCategoryItemInput = {
   id?: string | null | undefined;
   identifier?: string | null | undefined;
@@ -811,7 +823,7 @@ type StreamField_ParameterPanelBlock_Fragment = { __typename: 'ParameterPanelBlo
         | { __typename: 'ActionNode', id: string }
         | { __typename: 'Node', id: string }
        | null }
-   | null> | null };
+   | null> | null, diagnosisSubject: Array<{ __typename: 'ParameterPanelDiagnosisSubjectType', dimension: string, category: string } | null> | null };
 
 type StreamField_RawHtmlBlock_Fragment = { __typename: 'RawHTMLBlock', id: string | null, blockType: string, field: string };
 
@@ -922,6 +934,46 @@ export type SetParameterMutation = { __typename: 'Mutation', setParameter: { __t
       | { __typename: 'StringParameterType', id: string, isCustomized: boolean }
       | { __typename: 'UnknownParameterType', id: string, isCustomized: boolean }
      | null } };
+
+type DiagnosisParameter_BoolParameterType_Fragment = { __typename: 'BoolParameterType', id: string, label: string | null };
+
+type DiagnosisParameter_ChoiceParameterType_Fragment = { __typename: 'ChoiceParameterType', id: string, label: string | null, choices: Array<{ __typename: 'ParameterChoiceType', id: string, label: string | null }> };
+
+type DiagnosisParameter_NumberParameterType_Fragment = { __typename: 'NumberParameterType', id: string, label: string | null };
+
+type DiagnosisParameter_StringParameterType_Fragment = { __typename: 'StringParameterType', id: string, label: string | null };
+
+type DiagnosisParameter_UnknownParameterType_Fragment = { __typename: 'UnknownParameterType', id: string, label: string | null };
+
+export type DiagnosisParameterFragment =
+  | DiagnosisParameter_BoolParameterType_Fragment
+  | DiagnosisParameter_ChoiceParameterType_Fragment
+  | DiagnosisParameter_NumberParameterType_Fragment
+  | DiagnosisParameter_StringParameterType_Fragment
+  | DiagnosisParameter_UnknownParameterType_Fragment
+;
+
+export type VerdictDiagnosisQueryVariables = Exact<{
+  subject?: Array<DimensionCategoryInput> | null | undefined;
+}>;
+
+
+export type VerdictDiagnosisQuery = { __typename: 'Query', instance: { __typename: 'InstanceType', id: string, model: { __typename: 'InstanceModel', verdictDiagnosis: { __typename: 'VerdictDiagnosis', accepted: boolean, order: number, rejectedBy: Array<
+          | { __typename: 'ActionNode', id: string, name: string }
+          | { __typename: 'Node', id: string, name: string }
+        >, premises: Array<{ __typename: 'DiagnosisPremise', kind: DiagnosisPremiseKind, parameter:
+            | { __typename: 'BoolParameterType', id: string, label: string | null }
+            | { __typename: 'ChoiceParameterType', id: string, label: string | null, choices: Array<{ __typename: 'ParameterChoiceType', id: string, label: string | null }> }
+            | { __typename: 'NumberParameterType', id: string, label: string | null }
+            | { __typename: 'StringParameterType', id: string, label: string | null }
+            | { __typename: 'UnknownParameterType', id: string, label: string | null }
+           }>, criticalSets: Array<{ __typename: 'CriticalPremiseSet', changes: Array<{ __typename: 'PremiseChange', parameter:
+              | { __typename: 'BoolParameterType', id: string, label: string | null }
+              | { __typename: 'ChoiceParameterType', id: string, label: string | null, choices: Array<{ __typename: 'ParameterChoiceType', id: string, label: string | null }> }
+              | { __typename: 'NumberParameterType', id: string, label: string | null }
+              | { __typename: 'StringParameterType', id: string, label: string | null }
+              | { __typename: 'UnknownParameterType', id: string, label: string | null }
+            , value: { __typename: 'PremiseValue', boolValue: boolean | null, numberValue: number | null, stringValue: string | null } }> }> } } } };
 
 export type ParameterPanelGraphQueryVariables = Exact<{
   node: string | number;
@@ -2317,7 +2369,7 @@ export type ActionContentQuery = { __typename: 'Query', action: { __typename: 'A
               | { __typename: 'ActionNode', id: string }
               | { __typename: 'Node', id: string }
              | null }
-         | null> | null }
+         | null> | null, diagnosisSubject: Array<{ __typename: 'ParameterPanelDiagnosisSubjectType', dimension: string, category: string } | null> | null }
       | { __typename: 'RawHTMLBlock', id: string | null, blockType: string, field: string }
       | { __typename: 'ReferenceProgressBarBlock', id: string | null, blockType: string, field: string }
       | { __typename: 'RegexBlock', id: string | null, blockType: string, field: string }
@@ -2843,7 +2895,7 @@ export type PageQuery = { __typename: 'Query', activeScenario: { __typename: 'Sc
                 | { __typename: 'ActionNode', id: string }
                 | { __typename: 'Node', id: string }
                | null }
-           | null> | null }
+           | null> | null, diagnosisSubject: Array<{ __typename: 'ParameterPanelDiagnosisSubjectType', dimension: string, category: string } | null> | null }
         | { __typename: 'RawHTMLBlock', id: string | null, blockType: string, field: string }
         | { __typename: 'ReferenceProgressBarBlock', id: string | null, blockType: string, field: string }
         | { __typename: 'RegexBlock', id: string | null, blockType: string, field: string }
@@ -2904,7 +2956,7 @@ export type PageQuery = { __typename: 'Query', activeScenario: { __typename: 'Sc
                 | { __typename: 'ActionNode', id: string }
                 | { __typename: 'Node', id: string }
                | null }
-           | null> | null }
+           | null> | null, diagnosisSubject: Array<{ __typename: 'ParameterPanelDiagnosisSubjectType', dimension: string, category: string } | null> | null }
         | { __typename: 'RawHTMLBlock', id: string | null, blockType: string, field: string }
         | { __typename: 'ReferenceProgressBarBlock', id: string | null, blockType: string, field: string }
         | { __typename: 'RegexBlock', id: string | null, blockType: string, field: string }
@@ -2966,7 +3018,7 @@ export type PageQuery = { __typename: 'Query', activeScenario: { __typename: 'Sc
                 | { __typename: 'ActionNode', id: string }
                 | { __typename: 'Node', id: string }
                | null }
-           | null> | null }
+           | null> | null, diagnosisSubject: Array<{ __typename: 'ParameterPanelDiagnosisSubjectType', dimension: string, category: string } | null> | null }
         | { __typename: 'RawHTMLBlock', id: string | null, blockType: string, field: string }
         | { __typename: 'ReferenceProgressBarBlock', id: string | null, blockType: string, field: string }
         | { __typename: 'RegexBlock', id: string | null, blockType: string, field: string }

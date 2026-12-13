@@ -204,5 +204,19 @@
   "calculation": "Calculation",
   "calculation-visible": "Calculation visible",
   "calculation-hidden": "Calculation hidden",
-  "loading-calculation": "Loading calculation…"
+  "loading-calculation": "Loading calculation…",
+  "diagnosis-check": "Check my position",
+  "diagnosis-failed": "The check could not be made.",
+  "diagnosis-accepted": "The values you hold accept this.",
+  "diagnosis-rejected": "Your values reject this: {values}.",
+  "diagnosis-turns-on-one": "That would change if you changed any one of these:",
+  "diagnosis-turns-on-sets": "No single answer changes that. It would change if you changed one of these sets of answers together:",
+  "diagnosis-and": " and ",
+  "diagnosis-hold-value": "held the value “{label}”",
+  "diagnosis-give-up-value": "gave up the value “{label}”",
+  "diagnosis-turn-on": "turned on “{label}”",
+  "diagnosis-turn-off": "turned off “{label}”",
+  "diagnosis-choose": "chose “{choice}” for “{label}”",
+  "diagnosis-set-number": "set “{label}” to {value}",
+  "diagnosis-robust": "{count, plural, one {No single change of your answers would change that.} other {No change of up to # of your answers would change that.}}"
 }
