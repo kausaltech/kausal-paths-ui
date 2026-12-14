@@ -45,6 +45,9 @@ const VERDICT_DIAGNOSIS: TypedDocumentNode<VerdictDiagnosisQuery, VerdictDiagnos
             }
             premises {
               kind
+              valueNode {
+                id
+              }
               parameter {
                 ...DiagnosisParameter
               }
@@ -71,6 +74,19 @@ const VERDICT_DIAGNOSIS: TypedDocumentNode<VerdictDiagnosisQuery, VerdictDiagnos
 
 type Diagnosis = VerdictDiagnosisQuery['instance']['model']['verdictDiagnosis'];
 type Change = Diagnosis['criticalSets'][number]['changes'][number];
+
+/**
+ * Name the values that reject the subject as the visitor met them: by the label of the parameter
+ * they answered, not by the name of the node that computes the verdict.
+ */
+function rejectingValues(diagnosis: Diagnosis, quote: (text: string) => string): string {
+  return diagnosis.rejectedBy
+    .map((node) => {
+      const premise = diagnosis.premises.find((p) => p.valueNode?.id === node.id);
+      return quote(premise?.parameter.label ?? node.name);
+    })
+    .join(', ');
+}
 
 type Props = {
   subject: { dimension: string; category: string }[];
@@ -174,7 +190,7 @@ export function VerdictDiagnosis({ subject, year, parameterIds, settingsKey }: P
             {diagnosis.accepted
               ? t('diagnosis-accepted')
               : t('diagnosis-rejected', {
-                  values: diagnosis.rejectedBy.map((node) => node.name).join(', '),
+                  values: rejectingValues(diagnosis, (text) => t('diagnosis-quoted', { text })),
                 })}
           </Typography>
           {diagnosis.criticalSets.length === 0 ? (

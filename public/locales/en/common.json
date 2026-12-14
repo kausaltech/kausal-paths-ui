@@ -208,7 +208,7 @@
   "diagnosis-check": "Check my position",
   "diagnosis-failed": "The check could not be made.",
   "diagnosis-accepted": "The values you hold accept this.",
-  "diagnosis-rejected": "Your values reject this: {values}.",
+  "diagnosis-rejected": "This conflicts with what you hold: {values}.",
   "diagnosis-turns-on-one": "That would change if you changed any one of these:",
   "diagnosis-turns-on-sets": "No single answer changes that. It would change if you changed one of these sets of answers together:",
   "diagnosis-and": " and ",
@@ -219,5 +219,6 @@
   "diagnosis-choose": "chose “{choice}” for “{label}”",
   "diagnosis-set-number": "set “{label}” to {value}",
   "diagnosis-robust": "{count, plural, one {No single change of your answers would change that.} other {No change of up to # of your answers would change that.}}",
-  "diagnosis-outdated": "Your answers have changed since this check. Check again to see whether the answer still holds."
+  "diagnosis-outdated": "Your answers have changed since this check. Check again to see whether the answer still holds.",
+  "diagnosis-quoted": "“{text}”"
 }

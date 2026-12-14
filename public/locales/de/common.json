@@ -210,7 +210,7 @@
   "diagnosis-check": "Meine Position prüfen",
   "diagnosis-failed": "Die Prüfung war nicht möglich.",
   "diagnosis-accepted": "Ihre Werte sprechen dafür.",
-  "diagnosis-rejected": "Ihre Werte sprechen dagegen: {values}.",
+  "diagnosis-rejected": "Das widerspricht dem, was Sie vertreten: {values}.",
   "diagnosis-turns-on-one": "Das würde sich ändern, wenn Sie eine dieser Antworten änderten:",
   "diagnosis-turns-on-sets": "Keine einzelne Antwort ändert das. Es würde sich ändern, wenn Sie eine dieser Gruppen von Antworten zusammen änderten:",
   "diagnosis-and": " und ",
@@ -221,5 +221,6 @@
   "diagnosis-choose": "bei „{label}“ „{choice}“ wählten",
   "diagnosis-set-number": "„{label}“ auf {value} setzten",
   "diagnosis-robust": "{count, plural, one {Keine einzelne Änderung Ihrer Antworten würde daran etwas ändern.} other {Keine Änderung von bis zu # Ihrer Antworten würde daran etwas ändern.}}",
-  "diagnosis-outdated": "Ihre Antworten haben sich seit dieser Prüfung geändert. Prüfen Sie erneut, ob das Ergebnis noch gilt."
+  "diagnosis-outdated": "Ihre Antworten haben sich seit dieser Prüfung geändert. Prüfen Sie erneut, ob das Ergebnis noch gilt.",
+  "diagnosis-quoted": "„{text}“"
 }

@@ -206,7 +206,7 @@
   "diagnosis-check": "Tarkista kantani",
   "diagnosis-failed": "Tarkistusta ei voitu tehdä.",
   "diagnosis-accepted": "Arvosi hyväksyvät tämän.",
-  "diagnosis-rejected": "Arvosi hylkäävät tämän: {values}.",
+  "diagnosis-rejected": "Tämä on ristiriidassa sen kanssa, mitä ajattelet: {values}.",
   "diagnosis-turns-on-one": "Tämä muuttuisi, jos muuttaisit minkä tahansa näistä:",
   "diagnosis-turns-on-sets": "Mikään yksittäinen vastaus ei muuta tätä. Se muuttuisi, jos muuttaisit yhden näistä vastausryhmistä kerralla:",
   "diagnosis-and": " ja ",
@@ -217,5 +217,6 @@
   "diagnosis-choose": "valitsisit ”{choice}” kohtaan ”{label}”",
   "diagnosis-set-number": "asettaisit ”{label}” arvoon {value}",
   "diagnosis-robust": "{count, plural, one {Mikään yksittäinen muutos vastauksiisi ei muuttaisi tätä.} other {Mikään enintään # vastauksen muutos ei muuttaisi tätä.}}",
-  "diagnosis-outdated": "Vastauksesi ovat muuttuneet tämän tarkistuksen jälkeen. Tarkista uudelleen, päteekö tulos yhä."
+  "diagnosis-outdated": "Vastauksesi ovat muuttuneet tämän tarkistuksen jälkeen. Tarkista uudelleen, päteekö tulos yhä.",
+  "diagnosis-quoted": "”{text}”"
 }

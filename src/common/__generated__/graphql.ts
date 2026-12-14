@@ -963,7 +963,10 @@ export type VerdictDiagnosisQueryVariables = Exact<{
 export type VerdictDiagnosisQuery = { __typename: 'Query', instance: { __typename: 'InstanceType', id: string, model: { __typename: 'InstanceModel', verdictDiagnosis: { __typename: 'VerdictDiagnosis', accepted: boolean, order: number, rejectedBy: Array<
           | { __typename: 'ActionNode', id: string, name: string }
           | { __typename: 'Node', id: string, name: string }
-        >, premises: Array<{ __typename: 'DiagnosisPremise', kind: DiagnosisPremiseKind, parameter:
+        >, premises: Array<{ __typename: 'DiagnosisPremise', kind: DiagnosisPremiseKind, valueNode:
+            | { __typename: 'ActionNode', id: string }
+            | { __typename: 'Node', id: string }
+           | null, parameter:
             | { __typename: 'BoolParameterType', id: string, label: string | null }
             | { __typename: 'ChoiceParameterType', id: string, label: string | null, choices: Array<{ __typename: 'ParameterChoiceType', id: string, label: string | null }> }
             | { __typename: 'NumberParameterType', id: string, label: string | null, unit: { __typename: 'UnitType', id: string, short: string } | null }
