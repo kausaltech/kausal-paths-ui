@@ -218,5 +218,6 @@
   "diagnosis-turn-off": "turned off “{label}”",
   "diagnosis-choose": "chose “{choice}” for “{label}”",
   "diagnosis-set-number": "set “{label}” to {value}",
-  "diagnosis-robust": "{count, plural, one {No single change of your answers would change that.} other {No change of up to # of your answers would change that.}}"
+  "diagnosis-robust": "{count, plural, one {No single change of your answers would change that.} other {No change of up to # of your answers would change that.}}",
+  "diagnosis-outdated": "Your answers have changed since this check. Check again to see whether the answer still holds."
 }

@@ -1,7 +1,9 @@
+import { useState } from 'react';
+
 import { Alert, Box, Button, CircularProgress, Typography } from '@mui/material';
 
 import { type TypedDocumentNode, gql } from '@apollo/client';
-import { useLazyQuery } from '@apollo/client/react';
+import { useApolloClient } from '@apollo/client/react';
 
 import {
   DiagnosisPremiseKind,
@@ -66,22 +68,49 @@ type Change = Diagnosis['criticalSets'][number]['changes'][number];
 
 type Props = {
   subject: { dimension: string; category: string }[];
+  /** The panel's answers as they stand; an answer computed for others is marked out of date. */
+  settingsKey: string;
 };
+
+type Result = { diagnosis: Diagnosis; settingsKey: string };
 
 /**
  * Whether the values the visitor holds accept the panel's subject, and which of their answers that
  * turns on.
  *
- * The answers are the visitor's settings, so the diagnosis reads the session and stores nothing.
- * Once asked, it is refetched with the other active queries whenever a setting changes, so it never
- * describes settings the visitor has since changed.
+ * The answers are the visitor's settings, so the diagnosis reads the session and stores nothing. It
+ * runs only when the visitor asks: the query goes through the client directly, so it is not among
+ * the active queries that a settings change refetches. When the panel's answers change afterwards,
+ * the answer shown is marked out of date until the visitor checks again.
  */
-export function VerdictDiagnosis({ subject }: Props) {
+export function VerdictDiagnosis({ subject, settingsKey }: Props) {
   const { t } = useTranslation();
-  const [diagnose, { data, loading, error, called }] = useLazyQuery(VERDICT_DIAGNOSIS, {
-    fetchPolicy: 'network-only',
-  });
-  const diagnosis = data?.instance.model.verdictDiagnosis;
+  const client = useApolloClient();
+  const [result, setResult] = useState<Result | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const diagnosis = result?.diagnosis;
+  const outdated = result !== null && result.settingsKey !== settingsKey;
+
+  const handleCheck = async () => {
+    setLoading(true);
+    setFailed(false);
+    try {
+      const { data } = await client.query({
+        query: VERDICT_DIAGNOSIS,
+        // Only the input's fields: the subject comes from a query result, which carries __typename.
+        variables: { subject: subject.map(({ dimension, category }) => ({ dimension, category })) },
+        fetchPolicy: 'network-only',
+      });
+      if (!data) throw new Error('No diagnosis returned');
+      setResult({ diagnosis: data.instance.model.verdictDiagnosis, settingsKey });
+    } catch {
+      setResult(null);
+      setFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const describe = (change: Change) => {
     const label = change.parameter.label ?? change.parameter.id;
@@ -107,18 +136,23 @@ export function VerdictDiagnosis({ subject }: Props) {
         variant="contained"
         size="small"
         disabled={loading}
-        onClick={() => void diagnose({ variables: { subject } })}
+        onClick={() => void handleCheck()}
       >
         {t('diagnosis-check')}
       </Button>
       {loading && <CircularProgress size={16} sx={{ ml: 1, verticalAlign: 'middle' }} />}
-      {called && error && (
+      {failed && (
         <Alert severity="error" sx={{ mt: 2 }}>
           {t('diagnosis-failed')}
         </Alert>
       )}
       {diagnosis && (
-        <Box sx={{ mt: 2 }} aria-live="polite">
+        <Box sx={{ mt: 2, opacity: outdated ? 0.5 : 1 }} aria-live="polite">
+          {outdated && (
+            <Alert severity="info" sx={{ mb: 1 }}>
+              {t('diagnosis-outdated')}
+            </Alert>
+          )}
           <Typography variant="body1" sx={{ fontWeight: 'bold' }}>
             {diagnosis.accepted
               ? t('diagnosis-accepted')

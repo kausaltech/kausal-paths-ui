@@ -216,5 +216,6 @@
   "diagnosis-turn-off": "kytkisit pois ”{label}”",
   "diagnosis-choose": "valitsisit ”{choice}” kohtaan ”{label}”",
   "diagnosis-set-number": "asettaisit ”{label}” arvoon {value}",
-  "diagnosis-robust": "{count, plural, one {Mikään yksittäinen muutos vastauksiisi ei muuttaisi tätä.} other {Mikään enintään # vastauksen muutos ei muuttaisi tätä.}}"
+  "diagnosis-robust": "{count, plural, one {Mikään yksittäinen muutos vastauksiisi ei muuttaisi tätä.} other {Mikään enintään # vastauksen muutos ei muuttaisi tätä.}}",
+  "diagnosis-outdated": "Vastauksesi ovat muuttuneet tämän tarkistuksen jälkeen. Tarkista uudelleen, päteekö tulos yhä."
 }

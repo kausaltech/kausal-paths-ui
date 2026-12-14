@@ -220,5 +220,6 @@
   "diagnosis-turn-off": "„{label}“ ausschalteten",
   "diagnosis-choose": "bei „{label}“ „{choice}“ wählten",
   "diagnosis-set-number": "„{label}“ auf {value} setzten",
-  "diagnosis-robust": "{count, plural, one {Keine einzelne Änderung Ihrer Antworten würde daran etwas ändern.} other {Keine Änderung von bis zu # Ihrer Antworten würde daran etwas ändern.}}"
+  "diagnosis-robust": "{count, plural, one {Keine einzelne Änderung Ihrer Antworten würde daran etwas ändern.} other {Keine Änderung von bis zu # Ihrer Antworten würde daran etwas ändern.}}",
+  "diagnosis-outdated": "Ihre Antworten haben sich seit dieser Prüfung geändert. Prüfen Sie erneut, ob das Ergebnis noch gilt."
 }

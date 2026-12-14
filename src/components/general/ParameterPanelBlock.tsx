@@ -47,6 +47,27 @@ type Props = {
   block: ParameterPanelBlockData;
 };
 
+type PanelParameter = NonNullable<NonNullable<ParameterPanelBlockData['parameters']>[number]>;
+
+/** The panel's answers as one string, to tell whether a diagnosis was made for the present ones. */
+function settingsKey(parameters: PanelParameter[]): string {
+  return parameters
+    .map((param) => {
+      const value =
+        'numberValue' in param
+          ? param.numberValue
+          : 'boolValue' in param
+            ? param.boolValue
+            : 'choiceValue' in param
+              ? param.choiceValue
+              : 'stringValue' in param
+                ? param.stringValue
+                : null;
+      return `${param.id}=${String(value)}`;
+    })
+    .join('&');
+}
+
 /**
  * A panel of parameters chosen by the page editor, and the graphs of the nodes the editor chose.
  *
@@ -133,7 +154,9 @@ export function ParameterPanelBlock({ block }: Props) {
           {t('reset-button')}
         </Button>
       )}
-      {diagnosisSubject && <VerdictDiagnosis subject={diagnosisSubject} />}
+      {diagnosisSubject && (
+        <VerdictDiagnosis subject={diagnosisSubject} settingsKey={settingsKey(parameters)} />
+      )}
       {graphs.length > 0 && (
         <Stack spacing={3} sx={{ mt: 3 }}>
           {graphs.map((graph, idx) => (
