@@ -64,6 +64,7 @@ export const STREAM_FIELD_FRAGMENT = gql`
         dimension
         category
       }
+      diagnosisYear
     }
   }
   ${ACTION_PARAMETER_FRAGMENT}

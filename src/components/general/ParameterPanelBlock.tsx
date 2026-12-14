@@ -155,7 +155,12 @@ export function ParameterPanelBlock({ block }: Props) {
         </Button>
       )}
       {diagnosisSubject && (
-        <VerdictDiagnosis subject={diagnosisSubject} settingsKey={settingsKey(parameters)} />
+        <VerdictDiagnosis
+          subject={diagnosisSubject}
+          year={block.diagnosisYear ?? null}
+          parameterIds={parameters.map((param) => param.id)}
+          settingsKey={settingsKey(parameters)}
+        />
       )}
       {graphs.length > 0 && (
         <Stack spacing={3} sx={{ mt: 3 }}>

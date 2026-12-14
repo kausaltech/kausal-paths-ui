@@ -10,7 +10,7 @@ import {
   type VerdictDiagnosisQuery,
   type VerdictDiagnosisQueryVariables,
 } from '@/common/__generated__/graphql';
-import { useTranslation } from '@/common/i18n';
+import { useLocale, useTranslation } from '@/common/i18n';
 
 const DIAGNOSIS_PARAMETER = gql`
   fragment DiagnosisParameter on ParameterInterface {
@@ -22,16 +22,22 @@ const DIAGNOSIS_PARAMETER = gql`
         label
       }
     }
+    ... on NumberParameterType {
+      unit {
+        id
+        short
+      }
+    }
   }
 `;
 
 const VERDICT_DIAGNOSIS: TypedDocumentNode<VerdictDiagnosisQuery, VerdictDiagnosisQueryVariables> =
   gql`
-    query VerdictDiagnosis($subject: [DimensionCategoryInput!]) {
+    query VerdictDiagnosis($subject: [DimensionCategoryInput!], $year: Int, $parameters: [ID!]) {
       instance {
         id
         model {
-          verdictDiagnosis(subject: $subject) {
+          verdictDiagnosis(subject: $subject, year: $year, parameters: $parameters) {
             accepted
             rejectedBy {
               id
@@ -68,6 +74,10 @@ type Change = Diagnosis['criticalSets'][number]['changes'][number];
 
 type Props = {
   subject: { dimension: string; category: string }[];
+  /** The year in which the value nodes are read; the model's target year when null. */
+  year: number | null;
+  /** The panel's parameters: of the model's declared premises, only these are the visitor's answers. */
+  parameterIds: string[];
   /** The panel's answers as they stand; an answer computed for others is marked out of date. */
   settingsKey: string;
 };
@@ -83,8 +93,9 @@ type Result = { diagnosis: Diagnosis; settingsKey: string };
  * the active queries that a settings change refetches. When the panel's answers change afterwards,
  * the answer shown is marked out of date until the visitor checks again.
  */
-export function VerdictDiagnosis({ subject, settingsKey }: Props) {
+export function VerdictDiagnosis({ subject, year, parameterIds, settingsKey }: Props) {
   const { t } = useTranslation();
+  const locale = useLocale();
   const client = useApolloClient();
   const [result, setResult] = useState<Result | null>(null);
   const [loading, setLoading] = useState(false);
@@ -99,7 +110,11 @@ export function VerdictDiagnosis({ subject, settingsKey }: Props) {
       const { data } = await client.query({
         query: VERDICT_DIAGNOSIS,
         // Only the input's fields: the subject comes from a query result, which carries __typename.
-        variables: { subject: subject.map(({ dimension, category }) => ({ dimension, category })) },
+        variables: {
+          subject: subject.map(({ dimension, category }) => ({ dimension, category })),
+          year,
+          parameters: parameterIds,
+        },
         fetchPolicy: 'network-only',
       });
       if (!data) throw new Error('No diagnosis returned');
@@ -127,7 +142,9 @@ export function VerdictDiagnosis({ subject, settingsKey }: Props) {
       const choice = choices.find((c) => c.id === stringValue);
       return t('diagnosis-choose', { label, choice: choice?.label ?? stringValue });
     }
-    return t('diagnosis-set-number', { label, value: String(numberValue ?? '') });
+    const unit = 'unit' in change.parameter ? (change.parameter.unit?.short ?? '') : '';
+    const number = numberValue == null ? '' : numberValue.toLocaleString(locale);
+    return t('diagnosis-set-number', { label, value: unit ? `${number} ${unit}` : number });
   };
 
   return (
