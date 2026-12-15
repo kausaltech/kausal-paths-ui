@@ -15,6 +15,7 @@ import type {
 import { activeScenarioVar } from '@/common/cache';
 import { useTranslation } from '@/common/i18n';
 import ParameterWidget from '@/components/general/ParameterWidget';
+import { VerdictDiagnosis } from '@/components/general/VerdictDiagnosis';
 import { ParameterPanelGraph } from '@/components/general/node-metric-chart/ParameterPanelGraph';
 import { useSite } from '@/context/site';
 
@@ -46,6 +47,27 @@ type Props = {
   block: ParameterPanelBlockData;
 };
 
+type PanelParameter = NonNullable<NonNullable<ParameterPanelBlockData['parameters']>[number]>;
+
+/** The panel's answers as one string, to tell whether a diagnosis was made for the present ones. */
+function settingsKey(parameters: PanelParameter[]): string {
+  return parameters
+    .map((param) => {
+      const value =
+        'numberValue' in param
+          ? param.numberValue
+          : 'boolValue' in param
+            ? param.boolValue
+            : 'choiceValue' in param
+              ? param.choiceValue
+              : 'stringValue' in param
+                ? param.stringValue
+                : null;
+      return `${param.id}=${String(value)}`;
+    })
+    .join('&');
+}
+
 /**
  * A panel of parameters chosen by the page editor, and the graphs of the nodes the editor chose.
  *
@@ -55,6 +77,9 @@ type Props = {
  *
  * A panel may have graphs and no parameters; the graphs then follow the scenario the visitor has
  * chosen, and the panel says nothing about settings.
+ *
+ * With a diagnosis subject, the panel lets the visitor check whether the values they hold accept
+ * the subject, and which of their answers that turns on.
  */
 export function ParameterPanelBlock({ block }: Props) {
   const { t } = useTranslation();
@@ -68,6 +93,10 @@ export function ParameterPanelBlock({ block }: Props) {
   );
   const graphs = (block.nodeGraphs ?? []).filter(
     (graph): graph is NonNullable<typeof graph> => !!graph
+  );
+  // Null when the panel offers no diagnosis; an empty list is a diagnosis without a subject.
+  const diagnosisSubject = block.diagnosisSubject?.filter(
+    (item): item is NonNullable<typeof item> => !!item
   );
   if (!parameters.length && !graphs.length) return null;
   const customized = parameters.filter((param) => param.isCustomized);
@@ -124,6 +153,14 @@ export function ParameterPanelBlock({ block }: Props) {
         >
           {t('reset-button')}
         </Button>
+      )}
+      {diagnosisSubject && (
+        <VerdictDiagnosis
+          subject={diagnosisSubject}
+          year={block.diagnosisYear ?? null}
+          parameterIds={parameters.map((param) => param.id)}
+          settingsKey={settingsKey(parameters)}
+        />
       )}
       {graphs.length > 0 && (
         <Stack spacing={3} sx={{ mt: 3 }}>

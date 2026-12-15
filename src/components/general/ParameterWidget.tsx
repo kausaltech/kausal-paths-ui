@@ -4,6 +4,7 @@ import {
   CircularProgress,
   FormControlLabel,
   InputAdornment,
+  MenuItem,
   Slider,
   type SliderProps,
   Stack,
@@ -264,6 +265,46 @@ export const BoolWidget = (props: BoolWidgetProps) => {
   );
 };
 
+type ChoiceWidgetProps = {
+  parameter: ActionParameterFragment & { __typename: 'ChoiceParameterType' };
+  handleChange: (opts: { parameterId: string; stringValue: string }) => void;
+  loading: boolean;
+  disabled?: boolean;
+};
+
+/**
+ * A choice among a parameter's choices, such as which category of a dimension the visitor holds
+ * true. The label says what is chosen; the panel shows the description below it.
+ */
+export const ChoiceWidget = (props: ChoiceWidgetProps) => {
+  const { parameter, handleChange, loading, disabled } = props;
+  const { id, choiceValue, choices, isCustomizable } = parameter;
+  const labelId = `${id}-choice-label`;
+
+  return (
+    <WidgetWrapper>
+      <Stack spacing={0.5} direction="column" sx={{ alignItems: 'flex-start', width: '100%' }}>
+        <div id={labelId}>{parameter.label || parameter.description || id}</div>
+        <TextField
+          select
+          size="small"
+          value={choiceValue ?? ''}
+          onChange={(event) => handleChange({ parameterId: id, stringValue: event.target.value })}
+          disabled={!isCustomizable || loading || disabled}
+          slotProps={{ select: { labelId } }}
+          sx={{ width: '100%', backgroundColor: 'grey.100' }}
+        >
+          {choices.map((choice) => (
+            <MenuItem key={choice.id} value={choice.id}>
+              {choice.label || choice.id}
+            </MenuItem>
+          ))}
+        </TextField>
+      </Stack>
+    </WidgetWrapper>
+  );
+};
+
 type ParameterWidgetProps = {
   parameter: ActionParameterFragment;
   WidgetWrapper?: typeof WidgetWrapper;
@@ -336,6 +377,16 @@ const ParameterWidget = (props: ParameterWidgetProps) => {
 
     case 'StringParameterType':
       return null;
+
+    case 'ChoiceParameterType':
+      return (
+        <ChoiceWidget
+          parameter={parameter}
+          handleChange={handleUserSelection}
+          loading={mutationLoading}
+          disabled={disabled}
+        />
+      );
 
     case 'BoolParameterType':
       return (

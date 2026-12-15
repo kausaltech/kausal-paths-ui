@@ -206,5 +206,21 @@
   "return-on-investment-help": "Höhere Werte weisen auf Maßnahmen mit einem günstigeren Ergebnis hin und zeigen eine höhere Rendite im Verhältnis zur Anfangsinvestition.",
   "share-of-impact": "Anteil an den kumulativen Auswirkungen",
   "stacked-raw-impact": "Gestapelte Auswirkungen",
-  "stacked-raw-impact-subtitle": "Jährliche Kosten (+) und Einsparungen (−) der Maßnahmen im Szenario ''{activeScenario}''."
+  "stacked-raw-impact-subtitle": "Jährliche Kosten (+) und Einsparungen (−) der Maßnahmen im Szenario ''{activeScenario}''.",
+  "diagnosis-check": "Meine Position prüfen",
+  "diagnosis-failed": "Die Prüfung war nicht möglich.",
+  "diagnosis-accepted": "Ihre Werte sprechen dafür.",
+  "diagnosis-rejected": "Das widerspricht dem, was Sie vertreten: {values}.",
+  "diagnosis-turns-on-one": "Das würde sich ändern, wenn Sie eine dieser Antworten änderten:",
+  "diagnosis-turns-on-sets": "Keine einzelne Antwort ändert das. Es würde sich ändern, wenn Sie eine dieser Gruppen von Antworten zusammen änderten:",
+  "diagnosis-and": " und ",
+  "diagnosis-hold-value": "den Wert „{label}“ verträten",
+  "diagnosis-give-up-value": "den Wert „{label}“ aufgäben",
+  "diagnosis-turn-on": "„{label}“ einschalteten",
+  "diagnosis-turn-off": "„{label}“ ausschalteten",
+  "diagnosis-choose": "bei „{label}“ „{choice}“ wählten",
+  "diagnosis-set-number": "„{label}“ auf {value} setzten",
+  "diagnosis-robust": "{count, plural, one {Keine einzelne Änderung Ihrer Antworten würde daran etwas ändern.} other {Keine Änderung von bis zu # Ihrer Antworten würde daran etwas ändern.}}",
+  "diagnosis-outdated": "Ihre Antworten haben sich seit dieser Prüfung geändert. Prüfen Sie erneut, ob das Ergebnis noch gilt.",
+  "diagnosis-quoted": "„{text}“"
 }

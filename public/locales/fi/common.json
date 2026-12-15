@@ -202,5 +202,21 @@
   "megaEUR": "M €",
   "kiloSEK": "kSEK",
   "invalid-page-type": "Virheellinen sivutyyppi",
-  "values-per": "Arvot per {normalization}"
+  "values-per": "Arvot per {normalization}",
+  "diagnosis-check": "Tarkista kantani",
+  "diagnosis-failed": "Tarkistusta ei voitu tehdä.",
+  "diagnosis-accepted": "Arvosi hyväksyvät tämän.",
+  "diagnosis-rejected": "Tämä on ristiriidassa sen kanssa, mitä ajattelet: {values}.",
+  "diagnosis-turns-on-one": "Tämä muuttuisi, jos muuttaisit minkä tahansa näistä:",
+  "diagnosis-turns-on-sets": "Mikään yksittäinen vastaus ei muuta tätä. Se muuttuisi, jos muuttaisit yhden näistä vastausryhmistä kerralla:",
+  "diagnosis-and": " ja ",
+  "diagnosis-hold-value": "omaksuisit arvon ”{label}”",
+  "diagnosis-give-up-value": "luopuisit arvosta ”{label}”",
+  "diagnosis-turn-on": "kytkisit päälle ”{label}”",
+  "diagnosis-turn-off": "kytkisit pois ”{label}”",
+  "diagnosis-choose": "valitsisit ”{choice}” kohtaan ”{label}”",
+  "diagnosis-set-number": "asettaisit ”{label}” arvoon {value}",
+  "diagnosis-robust": "{count, plural, one {Mikään yksittäinen muutos vastauksiisi ei muuttaisi tätä.} other {Mikään enintään # vastauksen muutos ei muuttaisi tätä.}}",
+  "diagnosis-outdated": "Vastauksesi ovat muuttuneet tämän tarkistuksen jälkeen. Tarkista uudelleen, päteekö tulos yhä.",
+  "diagnosis-quoted": "”{text}”"
 }

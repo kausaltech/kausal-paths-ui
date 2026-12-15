@@ -239,6 +239,18 @@ export enum DesiredOutcome {
   Increasing = 'increasing'
 }
 
+export enum DiagnosisPremiseKind {
+  Belief = 'BELIEF',
+  Parameter = 'PARAMETER',
+  Value = 'VALUE'
+}
+
+/** One category of a dimension. */
+export type DimensionCategoryInput = {
+  category: string | number;
+  dimension: string | number;
+};
+
 export type DimensionCategoryItemInput = {
   id?: string | null | undefined;
   identifier?: string | null | undefined;
@@ -790,12 +802,12 @@ type StreamField_ListBlock_Fragment = { __typename: 'ListBlock', id: string | nu
 
 type StreamField_PageChooserBlock_Fragment = { __typename: 'PageChooserBlock', id: string | null, blockType: string, field: string };
 
-type StreamField_ParameterPanelBlock_Fragment = { __typename: 'ParameterPanelBlock', title: string | null, showReset: boolean, id: string | null, blockType: string, field: string, nodeGraphs: Array<{ __typename: 'ParameterPanelGraphType', nodeId: string, groupBy: string | null, filters: Array<{ __typename: 'ParameterPanelGraphFilterType', dimension: string, categories: Array<string> }> } | null> | null, parameters: Array<
+type StreamField_ParameterPanelBlock_Fragment = { __typename: 'ParameterPanelBlock', title: string | null, showReset: boolean, diagnosisYear: number | null, id: string | null, blockType: string, field: string, nodeGraphs: Array<{ __typename: 'ParameterPanelGraphType', nodeId: string, groupBy: string | null, filters: Array<{ __typename: 'ParameterPanelGraphFilterType', dimension: string, categories: Array<string> }> } | null> | null, parameters: Array<
     | { __typename: 'BoolParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, boolValue: boolean | null, boolDefaultValue: boolean | null, node:
         | { __typename: 'ActionNode', id: string }
         | { __typename: 'Node', id: string }
        | null }
-    | { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, node:
+    | { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, choiceValue: string | null, choiceDefaultValue: string | null, choices: Array<{ __typename: 'ParameterChoiceType', id: string, label: string | null }>, node:
         | { __typename: 'ActionNode', id: string }
         | { __typename: 'Node', id: string }
        | null }
@@ -811,7 +823,7 @@ type StreamField_ParameterPanelBlock_Fragment = { __typename: 'ParameterPanelBlo
         | { __typename: 'ActionNode', id: string }
         | { __typename: 'Node', id: string }
        | null }
-   | null> | null };
+   | null> | null, diagnosisSubject: Array<{ __typename: 'ParameterPanelDiagnosisSubjectType', dimension: string, category: string } | null> | null };
 
 type StreamField_RawHtmlBlock_Fragment = { __typename: 'RawHTMLBlock', id: string | null, blockType: string, field: string };
 
@@ -922,6 +934,51 @@ export type SetParameterMutation = { __typename: 'Mutation', setParameter: { __t
       | { __typename: 'StringParameterType', id: string, isCustomized: boolean }
       | { __typename: 'UnknownParameterType', id: string, isCustomized: boolean }
      | null } };
+
+type DiagnosisParameter_BoolParameterType_Fragment = { __typename: 'BoolParameterType', id: string, label: string | null };
+
+type DiagnosisParameter_ChoiceParameterType_Fragment = { __typename: 'ChoiceParameterType', id: string, label: string | null, choices: Array<{ __typename: 'ParameterChoiceType', id: string, label: string | null }> };
+
+type DiagnosisParameter_NumberParameterType_Fragment = { __typename: 'NumberParameterType', id: string, label: string | null, unit: { __typename: 'UnitType', id: string, short: string } | null };
+
+type DiagnosisParameter_StringParameterType_Fragment = { __typename: 'StringParameterType', id: string, label: string | null };
+
+type DiagnosisParameter_UnknownParameterType_Fragment = { __typename: 'UnknownParameterType', id: string, label: string | null };
+
+export type DiagnosisParameterFragment =
+  | DiagnosisParameter_BoolParameterType_Fragment
+  | DiagnosisParameter_ChoiceParameterType_Fragment
+  | DiagnosisParameter_NumberParameterType_Fragment
+  | DiagnosisParameter_StringParameterType_Fragment
+  | DiagnosisParameter_UnknownParameterType_Fragment
+;
+
+export type VerdictDiagnosisQueryVariables = Exact<{
+  subject?: Array<DimensionCategoryInput> | null | undefined;
+  year?: number | null | undefined;
+  parameters?: Array<string | number> | null | undefined;
+}>;
+
+
+export type VerdictDiagnosisQuery = { __typename: 'Query', instance: { __typename: 'InstanceType', id: string, model: { __typename: 'InstanceModel', verdictDiagnosis: { __typename: 'VerdictDiagnosis', accepted: boolean, order: number, rejectedBy: Array<
+          | { __typename: 'ActionNode', id: string, name: string }
+          | { __typename: 'Node', id: string, name: string }
+        >, premises: Array<{ __typename: 'DiagnosisPremise', kind: DiagnosisPremiseKind, valueNode:
+            | { __typename: 'ActionNode', id: string }
+            | { __typename: 'Node', id: string }
+           | null, parameter:
+            | { __typename: 'BoolParameterType', id: string, label: string | null }
+            | { __typename: 'ChoiceParameterType', id: string, label: string | null, choices: Array<{ __typename: 'ParameterChoiceType', id: string, label: string | null }> }
+            | { __typename: 'NumberParameterType', id: string, label: string | null, unit: { __typename: 'UnitType', id: string, short: string } | null }
+            | { __typename: 'StringParameterType', id: string, label: string | null }
+            | { __typename: 'UnknownParameterType', id: string, label: string | null }
+           }>, criticalSets: Array<{ __typename: 'CriticalPremiseSet', changes: Array<{ __typename: 'PremiseChange', parameter:
+              | { __typename: 'BoolParameterType', id: string, label: string | null }
+              | { __typename: 'ChoiceParameterType', id: string, label: string | null, choices: Array<{ __typename: 'ParameterChoiceType', id: string, label: string | null }> }
+              | { __typename: 'NumberParameterType', id: string, label: string | null, unit: { __typename: 'UnitType', id: string, short: string } | null }
+              | { __typename: 'StringParameterType', id: string, label: string | null }
+              | { __typename: 'UnknownParameterType', id: string, label: string | null }
+            , value: { __typename: 'PremiseValue', boolValue: boolean | null, numberValue: number | null, stringValue: string | null } }> }> } } } };
 
 export type ParameterPanelGraphQueryVariables = Exact<{
   node: string | number;
@@ -2037,7 +2094,7 @@ type ActionParameter_BoolParameterType_Fragment = { __typename: 'BoolParameterTy
     | { __typename: 'Node', id: string }
    | null };
 
-type ActionParameter_ChoiceParameterType_Fragment = { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, node:
+type ActionParameter_ChoiceParameterType_Fragment = { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, choiceValue: string | null, choiceDefaultValue: string | null, choices: Array<{ __typename: 'ParameterChoiceType', id: string, label: string | null }>, node:
     | { __typename: 'ActionNode', id: string }
     | { __typename: 'Node', id: string }
    | null };
@@ -2089,7 +2146,7 @@ type CausalGridNode_ActionNode_Fragment = { __typename: 'ActionNode', id: string
         | { __typename: 'ActionNode', id: string }
         | { __typename: 'Node', id: string }
        | null }
-    | { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, node:
+    | { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, choiceValue: string | null, choiceDefaultValue: string | null, choices: Array<{ __typename: 'ParameterChoiceType', id: string, label: string | null }>, node:
         | { __typename: 'ActionNode', id: string }
         | { __typename: 'Node', id: string }
        | null }
@@ -2118,7 +2175,7 @@ type CausalGridNode_Node_Fragment = { __typename: 'Node', id: string, name: stri
         | { __typename: 'ActionNode', id: string }
         | { __typename: 'Node', id: string }
        | null }
-    | { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, node:
+    | { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, choiceValue: string | null, choiceDefaultValue: string | null, choices: Array<{ __typename: 'ParameterChoiceType', id: string, label: string | null }>, node:
         | { __typename: 'ActionNode', id: string }
         | { __typename: 'Node', id: string }
        | null }
@@ -2160,7 +2217,7 @@ export type CausalChainQuery = { __typename: 'Query', action: { __typename: 'Act
               | { __typename: 'ActionNode', id: string }
               | { __typename: 'Node', id: string }
              | null }
-          | { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, node:
+          | { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, choiceValue: string | null, choiceDefaultValue: string | null, choices: Array<{ __typename: 'ParameterChoiceType', id: string, label: string | null }>, node:
               | { __typename: 'ActionNode', id: string }
               | { __typename: 'Node', id: string }
              | null }
@@ -2188,7 +2245,7 @@ export type CausalChainQuery = { __typename: 'Query', action: { __typename: 'Act
               | { __typename: 'ActionNode', id: string }
               | { __typename: 'Node', id: string }
              | null }
-          | { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, node:
+          | { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, choiceValue: string | null, choiceDefaultValue: string | null, choices: Array<{ __typename: 'ParameterChoiceType', id: string, label: string | null }>, node:
               | { __typename: 'ActionNode', id: string }
               | { __typename: 'Node', id: string }
              | null }
@@ -2226,7 +2283,7 @@ export type ActionContentQuery = { __typename: 'Query', action: { __typename: 'A
               | { __typename: 'ActionNode', id: string }
               | { __typename: 'Node', id: string }
              | null }
-          | { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, node:
+          | { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, choiceValue: string | null, choiceDefaultValue: string | null, choices: Array<{ __typename: 'ParameterChoiceType', id: string, label: string | null }>, node:
               | { __typename: 'ActionNode', id: string }
               | { __typename: 'Node', id: string }
              | null }
@@ -2254,7 +2311,7 @@ export type ActionContentQuery = { __typename: 'Query', action: { __typename: 'A
               | { __typename: 'ActionNode', id: string }
               | { __typename: 'Node', id: string }
              | null }
-          | { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, node:
+          | { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, choiceValue: string | null, choiceDefaultValue: string | null, choices: Array<{ __typename: 'ParameterChoiceType', id: string, label: string | null }>, node:
               | { __typename: 'ActionNode', id: string }
               | { __typename: 'Node', id: string }
              | null }
@@ -2296,12 +2353,12 @@ export type ActionContentQuery = { __typename: 'Query', action: { __typename: 'A
       | { __typename: 'IntegerBlock', id: string | null, blockType: string, field: string }
       | { __typename: 'ListBlock', id: string | null, blockType: string, field: string }
       | { __typename: 'PageChooserBlock', id: string | null, blockType: string, field: string }
-      | { __typename: 'ParameterPanelBlock', title: string | null, showReset: boolean, id: string | null, blockType: string, field: string, nodeGraphs: Array<{ __typename: 'ParameterPanelGraphType', nodeId: string, groupBy: string | null, filters: Array<{ __typename: 'ParameterPanelGraphFilterType', dimension: string, categories: Array<string> }> } | null> | null, parameters: Array<
+      | { __typename: 'ParameterPanelBlock', title: string | null, showReset: boolean, diagnosisYear: number | null, id: string | null, blockType: string, field: string, nodeGraphs: Array<{ __typename: 'ParameterPanelGraphType', nodeId: string, groupBy: string | null, filters: Array<{ __typename: 'ParameterPanelGraphFilterType', dimension: string, categories: Array<string> }> } | null> | null, parameters: Array<
           | { __typename: 'BoolParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, boolValue: boolean | null, boolDefaultValue: boolean | null, node:
               | { __typename: 'ActionNode', id: string }
               | { __typename: 'Node', id: string }
              | null }
-          | { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, node:
+          | { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, choiceValue: string | null, choiceDefaultValue: string | null, choices: Array<{ __typename: 'ParameterChoiceType', id: string, label: string | null }>, node:
               | { __typename: 'ActionNode', id: string }
               | { __typename: 'Node', id: string }
              | null }
@@ -2317,7 +2374,7 @@ export type ActionContentQuery = { __typename: 'Query', action: { __typename: 'A
               | { __typename: 'ActionNode', id: string }
               | { __typename: 'Node', id: string }
              | null }
-         | null> | null }
+         | null> | null, diagnosisSubject: Array<{ __typename: 'ParameterPanelDiagnosisSubjectType', dimension: string, category: string } | null> | null }
       | { __typename: 'RawHTMLBlock', id: string | null, blockType: string, field: string }
       | { __typename: 'ReferenceProgressBarBlock', id: string | null, blockType: string, field: string }
       | { __typename: 'RegexBlock', id: string | null, blockType: string, field: string }
@@ -2342,7 +2399,7 @@ export type ActionContentQuery = { __typename: 'Query', action: { __typename: 'A
           | { __typename: 'ActionNode', id: string }
           | { __typename: 'Node', id: string }
          | null }
-      | { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, node:
+      | { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, choiceValue: string | null, choiceDefaultValue: string | null, choices: Array<{ __typename: 'ParameterChoiceType', id: string, label: string | null }>, node:
           | { __typename: 'ActionNode', id: string }
           | { __typename: 'Node', id: string }
          | null }
@@ -2370,7 +2427,7 @@ export type ActionListQuery = { __typename: 'Query', instance: { __typename: 'In
           | { __typename: 'ActionNode', id: string }
           | { __typename: 'Node', id: string }
          | null }
-      | { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, node:
+      | { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, choiceValue: string | null, choiceDefaultValue: string | null, choices: Array<{ __typename: 'ParameterChoiceType', id: string, label: string | null }>, node:
           | { __typename: 'ActionNode', id: string }
           | { __typename: 'Node', id: string }
          | null }
@@ -2402,7 +2459,7 @@ export type ActionsForChooserQuery = { __typename: 'Query', actions: Array<{ __t
           | { __typename: 'ActionNode', id: string }
           | { __typename: 'Node', id: string }
          | null }
-      | { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, node:
+      | { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, choiceValue: string | null, choiceDefaultValue: string | null, choices: Array<{ __typename: 'ParameterChoiceType', id: string, label: string | null }>, node:
           | { __typename: 'ActionNode', id: string }
           | { __typename: 'Node', id: string }
          | null }
@@ -2822,12 +2879,12 @@ export type PageQuery = { __typename: 'Query', activeScenario: { __typename: 'Sc
         | { __typename: 'IntegerBlock', id: string | null, blockType: string, field: string }
         | { __typename: 'ListBlock', id: string | null, blockType: string, field: string }
         | { __typename: 'PageChooserBlock', id: string | null, blockType: string, field: string }
-        | { __typename: 'ParameterPanelBlock', title: string | null, showReset: boolean, id: string | null, blockType: string, field: string, nodeGraphs: Array<{ __typename: 'ParameterPanelGraphType', nodeId: string, groupBy: string | null, filters: Array<{ __typename: 'ParameterPanelGraphFilterType', dimension: string, categories: Array<string> }> } | null> | null, parameters: Array<
+        | { __typename: 'ParameterPanelBlock', title: string | null, showReset: boolean, diagnosisYear: number | null, id: string | null, blockType: string, field: string, nodeGraphs: Array<{ __typename: 'ParameterPanelGraphType', nodeId: string, groupBy: string | null, filters: Array<{ __typename: 'ParameterPanelGraphFilterType', dimension: string, categories: Array<string> }> } | null> | null, parameters: Array<
             | { __typename: 'BoolParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, boolValue: boolean | null, boolDefaultValue: boolean | null, node:
                 | { __typename: 'ActionNode', id: string }
                 | { __typename: 'Node', id: string }
                | null }
-            | { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, node:
+            | { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, choiceValue: string | null, choiceDefaultValue: string | null, choices: Array<{ __typename: 'ParameterChoiceType', id: string, label: string | null }>, node:
                 | { __typename: 'ActionNode', id: string }
                 | { __typename: 'Node', id: string }
                | null }
@@ -2843,7 +2900,7 @@ export type PageQuery = { __typename: 'Query', activeScenario: { __typename: 'Sc
                 | { __typename: 'ActionNode', id: string }
                 | { __typename: 'Node', id: string }
                | null }
-           | null> | null }
+           | null> | null, diagnosisSubject: Array<{ __typename: 'ParameterPanelDiagnosisSubjectType', dimension: string, category: string } | null> | null }
         | { __typename: 'RawHTMLBlock', id: string | null, blockType: string, field: string }
         | { __typename: 'ReferenceProgressBarBlock', id: string | null, blockType: string, field: string }
         | { __typename: 'RegexBlock', id: string | null, blockType: string, field: string }
@@ -2883,12 +2940,12 @@ export type PageQuery = { __typename: 'Query', activeScenario: { __typename: 'Sc
         | { __typename: 'IntegerBlock', id: string | null, blockType: string, field: string }
         | { __typename: 'ListBlock', id: string | null, blockType: string, field: string }
         | { __typename: 'PageChooserBlock', id: string | null, blockType: string, field: string }
-        | { __typename: 'ParameterPanelBlock', title: string | null, showReset: boolean, id: string | null, blockType: string, field: string, nodeGraphs: Array<{ __typename: 'ParameterPanelGraphType', nodeId: string, groupBy: string | null, filters: Array<{ __typename: 'ParameterPanelGraphFilterType', dimension: string, categories: Array<string> }> } | null> | null, parameters: Array<
+        | { __typename: 'ParameterPanelBlock', title: string | null, showReset: boolean, diagnosisYear: number | null, id: string | null, blockType: string, field: string, nodeGraphs: Array<{ __typename: 'ParameterPanelGraphType', nodeId: string, groupBy: string | null, filters: Array<{ __typename: 'ParameterPanelGraphFilterType', dimension: string, categories: Array<string> }> } | null> | null, parameters: Array<
             | { __typename: 'BoolParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, boolValue: boolean | null, boolDefaultValue: boolean | null, node:
                 | { __typename: 'ActionNode', id: string }
                 | { __typename: 'Node', id: string }
                | null }
-            | { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, node:
+            | { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, choiceValue: string | null, choiceDefaultValue: string | null, choices: Array<{ __typename: 'ParameterChoiceType', id: string, label: string | null }>, node:
                 | { __typename: 'ActionNode', id: string }
                 | { __typename: 'Node', id: string }
                | null }
@@ -2904,7 +2961,7 @@ export type PageQuery = { __typename: 'Query', activeScenario: { __typename: 'Sc
                 | { __typename: 'ActionNode', id: string }
                 | { __typename: 'Node', id: string }
                | null }
-           | null> | null }
+           | null> | null, diagnosisSubject: Array<{ __typename: 'ParameterPanelDiagnosisSubjectType', dimension: string, category: string } | null> | null }
         | { __typename: 'RawHTMLBlock', id: string | null, blockType: string, field: string }
         | { __typename: 'ReferenceProgressBarBlock', id: string | null, blockType: string, field: string }
         | { __typename: 'RegexBlock', id: string | null, blockType: string, field: string }
@@ -2945,12 +3002,12 @@ export type PageQuery = { __typename: 'Query', activeScenario: { __typename: 'Sc
         | { __typename: 'IntegerBlock', id: string | null, blockType: string, field: string }
         | { __typename: 'ListBlock', id: string | null, blockType: string, field: string }
         | { __typename: 'PageChooserBlock', id: string | null, blockType: string, field: string }
-        | { __typename: 'ParameterPanelBlock', title: string | null, showReset: boolean, id: string | null, blockType: string, field: string, nodeGraphs: Array<{ __typename: 'ParameterPanelGraphType', nodeId: string, groupBy: string | null, filters: Array<{ __typename: 'ParameterPanelGraphFilterType', dimension: string, categories: Array<string> }> } | null> | null, parameters: Array<
+        | { __typename: 'ParameterPanelBlock', title: string | null, showReset: boolean, diagnosisYear: number | null, id: string | null, blockType: string, field: string, nodeGraphs: Array<{ __typename: 'ParameterPanelGraphType', nodeId: string, groupBy: string | null, filters: Array<{ __typename: 'ParameterPanelGraphFilterType', dimension: string, categories: Array<string> }> } | null> | null, parameters: Array<
             | { __typename: 'BoolParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, boolValue: boolean | null, boolDefaultValue: boolean | null, node:
                 | { __typename: 'ActionNode', id: string }
                 | { __typename: 'Node', id: string }
                | null }
-            | { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, node:
+            | { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, choiceValue: string | null, choiceDefaultValue: string | null, choices: Array<{ __typename: 'ParameterChoiceType', id: string, label: string | null }>, node:
                 | { __typename: 'ActionNode', id: string }
                 | { __typename: 'Node', id: string }
                | null }
@@ -2966,7 +3023,7 @@ export type PageQuery = { __typename: 'Query', activeScenario: { __typename: 'Sc
                 | { __typename: 'ActionNode', id: string }
                 | { __typename: 'Node', id: string }
                | null }
-           | null> | null }
+           | null> | null, diagnosisSubject: Array<{ __typename: 'ParameterPanelDiagnosisSubjectType', dimension: string, category: string } | null> | null }
         | { __typename: 'RawHTMLBlock', id: string | null, blockType: string, field: string }
         | { __typename: 'ReferenceProgressBarBlock', id: string | null, blockType: string, field: string }
         | { __typename: 'RegexBlock', id: string | null, blockType: string, field: string }
@@ -2991,7 +3048,7 @@ export type ParametersQuery = { __typename: 'Query', availableNormalizations: Ar
         | { __typename: 'ActionNode', id: string }
         | { __typename: 'Node', id: string }
        | null }
-    | { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, node:
+    | { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, choiceValue: string | null, choiceDefaultValue: string | null, choices: Array<{ __typename: 'ParameterChoiceType', id: string, label: string | null }>, node:
         | { __typename: 'ActionNode', id: string }
         | { __typename: 'Node', id: string }
        | null }
@@ -3210,7 +3267,7 @@ export type InstanceContextQuery = { __typename: 'Query', instance: { __typename
         | { __typename: 'ActionNode', id: string }
         | { __typename: 'Node', id: string }
        | null }
-    | { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, node:
+    | { __typename: 'ChoiceParameterType', id: string, label: string | null, description: string | null, nodeRelativeId: string | null, isCustomized: boolean, isCustomizable: boolean, choiceValue: string | null, choiceDefaultValue: string | null, choices: Array<{ __typename: 'ParameterChoiceType', id: string, label: string | null }>, node:
         | { __typename: 'ActionNode', id: string }
         | { __typename: 'Node', id: string }
        | null }

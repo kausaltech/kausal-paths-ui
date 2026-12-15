@@ -60,6 +60,11 @@ export const STREAM_FIELD_FRAGMENT = gql`
       parameters {
         ...ActionParameter
       }
+      diagnosisSubject {
+        dimension
+        category
+      }
+      diagnosisYear
     }
   }
   ${ACTION_PARAMETER_FRAGMENT}
