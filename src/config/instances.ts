@@ -152,6 +152,13 @@ const instanceConfigs: Record<string, InstanceFixedConfigToBeRemoved> = {
       url: 'https://saskatoon.ca/climatedashboard',
     },
   },
+  'schwerin-bisko': {
+    watchLink: {
+      title: 'Stadtklima Schwerin',
+      url: 'https://stadtklima.schwerin.de/',
+      openInNewTab: true,
+    },
+  },
   sunnydale: {
     watchLink: {
       title: 'Climate Action Plan',
