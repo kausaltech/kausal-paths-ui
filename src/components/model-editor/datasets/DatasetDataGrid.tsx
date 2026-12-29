@@ -20,6 +20,7 @@ import { useLocale, useTranslations } from 'next-intl';
 
 import type { DatasetDetailFieldsFragment } from '@/common/__generated__/graphql';
 import { DataPointCommentReviewState } from '@/common/__generated__/graphql';
+import { drawRightAlignedHeader } from '../gridHeader';
 import { AddRowsModal } from './AddRowsModal';
 import { AddYearsModal } from './AddYearsModal';
 import {
@@ -66,6 +67,12 @@ import ImportModal from './import/ImportModal';
 import { useDatasetImport } from './import/useDatasetImport';
 import type { SelectedCell } from './shared';
 import { type GridView, useDataPointEditing } from './useDataPointEditing';
+
+// Year columns hold the numeric data; align their headers with the cells.
+const drawHeader: NonNullable<DataEditorProps['drawHeader']> = (args, drawContent) => {
+  if (args.column.id && isYearColId(args.column.id)) drawRightAlignedHeader(args, drawContent);
+  else drawContent();
+};
 
 type Props = {
   dataset: DatasetDetailFieldsFragment;
@@ -1004,6 +1011,7 @@ export default function DatasetDataGrid({
           onItemHovered={onItemHovered}
           onVisibleRegionChanged={onVisibleRegionChanged}
           drawCell={drawCell}
+          drawHeader={drawHeader}
           freezeColumns={freezeColumns}
           getCellsForSelection
           gridSelection={gridSelection}
