@@ -28,6 +28,7 @@ import {
   type MetricCategory,
   type MetricDimension,
 } from '../dimensional-metric';
+import { drawRightAlignedHeader } from '../gridHeader';
 
 type ViewMode = 'pivot' | 'flat';
 
@@ -42,6 +43,8 @@ type SortState = { colId: string; dir: 'asc' | 'desc' } | null;
 type ColumnSpec = {
   col: GridColumn & { id: string };
   sortable?: boolean;
+  /** Numeric columns have right-aligned cells and headers. */
+  numeric?: boolean;
   getCell: (rowIndex: number) => GridCell;
   getSortValue?: (rowIndex: number) => number | string | null;
 };
@@ -114,6 +117,7 @@ function MetricDataGrid({ metric, compact = false, fillHeight = false }: MetricD
     };
     const yearSpec: ColumnSpec = {
       col: { id: 'year', title: t('metric-col-year'), width: colWidths.year ?? 80 },
+      numeric: true,
       sortable: true,
       getCell: (rowIndex) => {
         const value = rows[rowIndex]?.year as number | undefined;
@@ -131,6 +135,7 @@ function MetricDataGrid({ metric, compact = false, fillHeight = false }: MetricD
     };
     const catSpecs: ColumnSpec[] = pivotData.columns.map((cat: MetricCategory) => ({
       col: { id: cat.id, title: cat.label, width: colWidths[cat.id] ?? 120 },
+      numeric: true,
       getCell: (rowIndex) => {
         const value = rows[rowIndex]?.[cat.id] as number | null | undefined;
         return {
@@ -196,6 +201,7 @@ function MetricDataGrid({ metric, compact = false, fillHeight = false }: MetricD
     });
     const yearSpec: ColumnSpec = {
       col: { id: 'year', title: t('metric-col-year'), width: colWidths.year ?? 80 },
+      numeric: true,
       sortable: true,
       getCell: (rowIndex) => {
         const value = flatRows[rowIndex]?.year as number | undefined;
@@ -217,6 +223,7 @@ function MetricDataGrid({ metric, compact = false, fillHeight = false }: MetricD
         title: t('metric-col-value', { unit: metric.unit.short }),
         width: colWidths.value ?? 130,
       },
+      numeric: true,
       sortable: true,
       getCell: (rowIndex) => {
         const value = flatRows[rowIndex]?.value as number | null | undefined;
@@ -268,6 +275,14 @@ function MetricDataGrid({ metric, compact = false, fillHeight = false }: MetricD
       return spec.getCell(realRow);
     },
     [specs, sortedIndex]
+  );
+
+  const drawHeader = useCallback<NonNullable<DataEditorProps['drawHeader']>>(
+    (args, drawContent) => {
+      if (specs[args.columnIndex]?.numeric) drawRightAlignedHeader(args, drawContent);
+      else drawContent();
+    },
+    [specs]
   );
 
   const onHeaderClicked = useCallback<NonNullable<DataEditorProps['onHeaderClicked']>>(
@@ -394,6 +409,7 @@ function MetricDataGrid({ metric, compact = false, fillHeight = false }: MetricD
           columns={columns}
           rows={rawRowCount}
           getCellContent={getCellContent}
+          drawHeader={drawHeader}
           onHeaderClicked={onHeaderClicked}
           onColumnResize={onColumnResize}
           freezeColumns={freezeColumns}
