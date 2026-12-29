@@ -51,12 +51,21 @@ type Action = EditorScenarioValuesQuery['instance']['model']['actions'][number];
  */
 type Commit = (parameterId: string, change: ValueChange, onGraph: boolean) => void;
 
+/** A row of the narrow panel: the name, which may wrap, then a switch and the row's label. */
 const rowSx = {
   display: 'grid',
-  gridTemplateColumns: 'minmax(0, 1fr) 170px 104px',
+  gridTemplateColumns: 'minmax(0, 1fr) auto auto',
   alignItems: 'center',
   columnGap: 1,
   minHeight: 36,
+} as const;
+
+/** A row whose widget is an input: the name takes a line of its own above it. */
+const stackedRowSx = {
+  gridTemplateColumns: 'minmax(0, 1fr) auto',
+  gridTemplateAreas: '"name name" "widget label"',
+  rowGap: 0.5,
+  py: 0.75,
 } as const;
 
 /** A row with an unsaved change: the tint the editor keeps for unsaved state. */
@@ -90,6 +99,7 @@ type Unsaved = {
 };
 
 const widgetCellSx = { display: 'flex', justifyContent: 'flex-end', minWidth: 0 } as const;
+const labelCellSx = { display: 'flex', justifyContent: 'flex-end', alignItems: 'center' } as const;
 
 /** What a row computes with when the scenario does not set its value. */
 type Fallback =
@@ -426,9 +436,12 @@ function ParameterRow({
       );
   }
 
+  // A switch fits beside the name; any other widget needs the row's width.
+  const stacked = shown.__typename !== 'BoolParameterType';
+
   return (
-    <Box sx={isUnsaved ? unsavedRowSx : rowSx}>
-      <Box sx={{ minWidth: 0 }}>
+    <Box sx={{ ...(isUnsaved ? unsavedRowSx : rowSx), ...(stacked ? stackedRowSx : null) }}>
+      <Box sx={{ minWidth: 0, gridArea: stacked ? 'name' : undefined }}>
         <Typography sx={{ fontSize: 13 }} title={param.description ?? undefined}>
           {label}
         </Typography>
@@ -446,24 +459,34 @@ function ParameterRow({
           </Typography>
         )}
       </Box>
-      <Box sx={widgetCellSx}>{widget}</Box>
-      {isUnsaved && unsaved ? (
-        <UnsavedLabel
-          readOnly={readOnly}
-          busy={busy}
-          onSave={() => unsaved.resolve(param.id, 'save')}
-          onDiscard={() => unsaved.resolve(param.id, 'discard')}
-        />
-      ) : (
-        <ValueLabel
-          overridden={overridden}
-          valueText={valueText(param, value)}
-          fallback="model"
-          fallbackText={modelValue === null ? undefined : valueText(param, modelValue)}
-          disabled={disabled}
-          onFollowFallback={() => commit(param.id, { reset: true }, false)}
-        />
-      )}
+      <Box
+        sx={
+          stacked
+            ? { ...widgetCellSx, gridArea: 'widget', justifyContent: 'stretch' }
+            : widgetCellSx
+        }
+      >
+        {widget}
+      </Box>
+      <Box sx={{ ...labelCellSx, gridArea: stacked ? 'label' : undefined }}>
+        {isUnsaved && unsaved ? (
+          <UnsavedLabel
+            readOnly={readOnly}
+            busy={busy}
+            onSave={() => unsaved.resolve(param.id, 'save')}
+            onDiscard={() => unsaved.resolve(param.id, 'discard')}
+          />
+        ) : (
+          <ValueLabel
+            overridden={overridden}
+            valueText={valueText(param, value)}
+            fallback="model"
+            fallbackText={modelValue === null ? undefined : valueText(param, modelValue)}
+            disabled={disabled}
+            onFollowFallback={() => commit(param.id, { reset: true }, false)}
+          />
+        )}
+      </Box>
     </Box>
   );
 }
@@ -525,9 +548,7 @@ function ActionRow({
             <Box sx={{ width: 22, flexShrink: 0 }} />
           )}
           <Box sx={{ minWidth: 0 }}>
-            <Typography noWrap sx={{ fontSize: 13 }} title={action.name}>
-              {action.name}
-            </Typography>
+            <Typography sx={{ fontSize: 13 }}>{action.name}</Typography>
             {entry && (
               <Typography sx={{ fontSize: 11, color: 'text.secondary' }}>
                 {entry.reset
@@ -641,7 +662,7 @@ export default function ScenarioValuesSection({ unsaved: changes, readOnly, onEr
   const { scenario, draft, session } = changes;
   const { saveOne, discardOne, setSessionValue } = useUnsavedActions();
   const [busyId, setBusyId] = useState<string | null>(null);
-  // Served from the cache the list panel keeps current.
+  // Served from the cache the scenario menu keeps current.
   const { data: scenarioList } = useQuery(GET_EDITOR_SCENARIOS, { context: editorContext });
   const { data, error, refetch } = useQuery(GET_SCENARIO_VALUES, {
     variables: { scenario: scenario.id },

@@ -3,34 +3,30 @@ import { makeVar } from '@apollo/client';
 import type { Value } from './values';
 
 /**
- * State of the model editor's Scenarios panel.
+ * What the scenario panel under the main nav shows; null when it is closed.
+ * One of `ACTIVE_SCENARIO`, `NEW_SCENARIO` or a `newFromUnsaved` value.
  *
- * Lives in a reactive var rather than in `FlowEditor` state because the panel
- * is opened from the main nav, which the editor shell renders outside the
- * graph's component tree (the action wizard solves the same problem the same
- * way).
+ * Lives in a reactive var because the nav, which holds the panel and the
+ * scenario menu, is rendered by the editor shell outside the graph's component
+ * tree, and the graph view closes the panel when it is left.
  */
-export type ScenarioPanelState = {
-  open: boolean;
-  /** UUID of the scenario shown in the details panel, `NEW_SCENARIO` or a `newFromUnsaved` value for one not created yet. */
-  selected: string | null;
-};
+export const scenarioPanelVar = makeVar<string | null>(null);
 
-const CLOSED: ScenarioPanelState = { open: false, selected: null };
-
-export const scenarioPanelVar = makeVar<ScenarioPanelState>(CLOSED);
-
-export function openScenarioPanel(): void {
-  if (scenarioPanelVar().open) return;
-  scenarioPanelVar({ open: true, selected: null });
+export function showScenarioPanel(view: string | null): void {
+  if (scenarioPanelVar() !== view) scenarioPanelVar(view);
 }
 
 export function closeScenarioPanel(): void {
-  if (!scenarioPanelVar().open) return;
-  scenarioPanelVar(CLOSED);
+  showScenarioPanel(null);
 }
 
-/** Sentinel for `selected`: the details panel shows a scenario that is not created yet. */
+/**
+ * The panel shows the scenario the graph is computed from. That is the only
+ * scenario it edits: choosing another one in the menu activates it first.
+ */
+export const ACTIVE_SCENARIO = 'active';
+
+/** The panel shows the form for a scenario that is not created yet. */
 export const NEW_SCENARIO = 'new';
 
 const NEW_FROM_UNSAVED_PREFIX = 'new-from:';
@@ -43,15 +39,15 @@ export function newFromUnsaved(scenarioUuid: string): string {
   return `${NEW_FROM_UNSAVED_PREFIX}${scenarioUuid}`;
 }
 
-/** The scenario a `newFromUnsaved` selection starts from; null for any other selection. */
-export function unsavedSourceOf(selected: string | null): string | null {
-  return selected?.startsWith(NEW_FROM_UNSAVED_PREFIX)
-    ? selected.slice(NEW_FROM_UNSAVED_PREFIX.length)
+/** The scenario a `newFromUnsaved` view starts from; null for any other view. */
+export function unsavedSourceOf(view: string | null): string | null {
+  return view?.startsWith(NEW_FROM_UNSAVED_PREFIX)
+    ? view.slice(NEW_FROM_UNSAVED_PREFIX.length)
     : null;
 }
 
-export function isNewScenario(selected: string | null): boolean {
-  return selected === NEW_SCENARIO || unsavedSourceOf(selected) !== null;
+export function isNewScenario(view: string | null): boolean {
+  return view === NEW_SCENARIO || unsavedSourceOf(view) !== null;
 }
 
 /** A change to one value of a scenario: a new value, or handing it back to its fallback. */
@@ -65,7 +61,7 @@ export type ScenarioPropertyDraft = {
 };
 
 /**
- * Changes made to a scenario in its details panel that are not stored yet.
+ * Changes made to a scenario in its panel that are not stored yet.
  * The panel does not save as you type: an edit lands here, and "Save" writes
  * everything at once. A key that is absent means "as stored".
  */
@@ -79,7 +75,7 @@ const EMPTY_DRAFT: ScenarioDraft = { properties: {}, values: {} };
 
 /**
  * Unsaved panel edits, by scenario UUID. Kept outside the panel so that they
- * survive closing it and show on the scenario's row in the list. They live in
+ * survive closing it and show on the scenario in the menu. They live in
  * this browser tab only and are gone on reload.
  */
 export const scenarioDraftsVar = makeVar<Record<string, ScenarioDraft>>({});
@@ -135,17 +131,5 @@ export function clearDraft(scenarioUuid: string): void {
   updateDraft(scenarioUuid, EMPTY_DRAFT);
 }
 
-/** A message for the details panel of one scenario, left by the step that created it. */
+/** A message for the panel of one scenario, left by the step that created it. */
 export const scenarioNoticeVar = makeVar<{ uuid: string; message: string } | null>(null);
-
-/** Show a scenario in the details panel on top of the list; null closes the details. */
-export function selectScenario(selected: string | null): void {
-  const state = scenarioPanelVar();
-  if (!state.open || state.selected === selected) return;
-  scenarioPanelVar({ open: true, selected });
-}
-
-export function toggleScenarioPanel(): void {
-  if (scenarioPanelVar().open) closeScenarioPanel();
-  else openScenarioPanel();
-}

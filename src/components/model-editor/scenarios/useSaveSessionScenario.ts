@@ -40,7 +40,7 @@ export type SessionScenario = {
 };
 
 /**
- * Everything unsaved on one scenario: the edits made in its details panel
+ * Everything unsaved on one scenario: the edits made in its panel
  * (`draft`), and the session's changes when they were made on this scenario.
  * Where both change the same value, the panel's edit is the later one and wins.
  */
@@ -206,12 +206,7 @@ export function useUnsavedActions() {
           stringValue: typeof value === 'string' ? value : undefined,
         },
         context: editorContext,
-        refetchQueries: [
-          'EditorScenarios',
-          'EditorActiveScenario',
-          'EditorSessionValues',
-          'NodeGraph',
-        ],
+        refetchQueries: ['EditorScenarios', 'EditorSessionValues', 'NodeGraph'],
         awaitRefetchQueries: true,
       });
       if (!result.data?.setParameter.ok) throw new Error('The session did not take the value');
@@ -237,6 +232,39 @@ export function useUnsavedActions() {
       return { notStored };
     },
 
+    /** Make another scenario the one on the graph. */
+    async activate(this: void, scenarioId: string): Promise<void> {
+      await client.mutate({
+        mutation: ACTIVATE_SCENARIO,
+        variables: { id: scenarioId },
+        context: editorContext,
+        refetchQueries: 'active',
+        awaitRefetchQueries: true,
+      });
+    },
+
+    /**
+     * Drop every unsaved change of a scenario and make another one the scenario
+     * on the graph, without going back to the first in between.
+     */
+    async discardAndActivate(
+      this: void,
+      unsaved: UnsavedChanges,
+      scenarioId: string
+    ): Promise<void> {
+      clearDraft(unsaved.scenario.uuid);
+      if (unsaved.session) {
+        await client.mutate({ mutation: RESET_SESSION, context: editorContext });
+      }
+      await client.mutate({
+        mutation: ACTIVATE_SCENARIO,
+        variables: { id: scenarioId },
+        context: editorContext,
+        refetchQueries: 'active',
+        awaitRefetchQueries: true,
+      });
+    },
+
     /** Drop every unsaved change. */
     async discard(this: void, unsaved: UnsavedChanges): Promise<void> {
       clearDraft(unsaved.scenario.uuid);
@@ -245,21 +273,21 @@ export function useUnsavedActions() {
 
     /**
      * Store the scenario with its unsaved value changes as a new scenario: a
-     * copy of it with the changes written on top. The original and its unsaved
-     * changes stay as they are. Unsaved properties are not carried over; the
-     * new scenario gets its own.
+     * copy of it with the changes written on top. This leaves the original and
+     * its unsaved changes as they are; the caller moves on to the new scenario.
+     * Unsaved properties are not carried over; the new scenario gets its own.
      */
     async saveAsNew(
       this: void,
       input: Omit<CreateScenarioInput, 'copyFrom'>,
       unsaved: UnsavedChanges
-    ): Promise<{ uuid: string; notStored: string[] }> {
+    ): Promise<{ uuid: string; id: string; notStored: string[] }> {
       // Read the session first: if this fails, nothing has been created.
       const changes = await collect(unsaved);
       const created = await createScenario({ ...input, copyFrom: unsaved.scenario.uuid });
       const expected = [...sessionOnlyIds(unsaved), ...Object.keys(unsaved.draft.values)];
       const { notStored } = await write(created, changes, expected);
-      return { uuid: created.uuid, notStored };
+      return { uuid: created.uuid, id: created.id, notStored };
     },
 
     /** Store one unsaved value change. `stored` is false when the scenario does not compute with it. */

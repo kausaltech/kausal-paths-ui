@@ -1038,11 +1038,6 @@ export type EditorDatasetSearchListQueryVariables = Exact<{ [key: string]: never
 
 export type EditorDatasetSearchListQuery = { __typename: 'Query', instance: { __typename: 'InstanceType', id: string, editor: { __typename: 'InstanceEditor', datasets: Array<{ __typename: 'Dataset', id: string, identifier: string | null, name: string }> } | null } };
 
-export type EditorActiveScenarioQueryVariables = Exact<{ [key: string]: never; }>;
-
-
-export type EditorActiveScenarioQuery = { __typename: 'Query', activeScenario: { __typename: 'ScenarioType', id: string, name: string, kind: ScenarioKind | null, customizedParameters: Array<string>, baseScenario: { __typename: 'ScenarioType', id: string, name: string } | null } };
-
 export type EditorDimensionSearchListQueryVariables = Exact<{ [key: string]: never; }>;
 
 
@@ -2147,13 +2142,6 @@ export type EditorSessionValuesQuery = { __typename: 'Query', instance: { __type
           | { __typename: 'StringParameterType', id: string, nodeRelativeId: string | null, label: string | null, description: string | null, owner: ParameterOwner, isCustomizable: boolean, stringValue: string | null, stringDefault: string | null }
           | { __typename: 'UnknownParameterType', id: string, nodeRelativeId: string | null, label: string | null, description: string | null, owner: ParameterOwner, isCustomizable: boolean }
         > }> } } };
-
-export type EditorScenarioActionCountQueryVariables = Exact<{
-  scenario: string | number;
-}>;
-
-
-export type EditorScenarioActionCountQuery = { __typename: 'Query', instance: { __typename: 'InstanceType', id: string, model: { __typename: 'InstanceModel', actions: Array<{ __typename: 'ActionNode', id: string, isEnabled: boolean }> } } };
 
 export type SetEditorScenarioParameterMutationVariables = Exact<{
   instanceId: string | number;

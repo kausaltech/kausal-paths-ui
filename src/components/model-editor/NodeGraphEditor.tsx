@@ -54,12 +54,7 @@ import NodeDisplaySettingsMenu from './NodeDisplaySettingsMenu';
 import NodeGraphContextMenu, { type ContextMenuState } from './NodeGraphContextMenu';
 import './NodeGraphEditor.css';
 import ActionWizard from './action-wizard/ActionWizard';
-import {
-  type ActionTarget,
-  actionWizardVar,
-  closeActionWizard,
-  openActionWizard,
-} from './action-wizard/state';
+import { type ActionTarget, actionWizardVar, openActionWizard } from './action-wizard/state';
 import { usePickMode } from './action-wizard/usePickMode';
 import { nodeNamesByUuidVar } from './constraintViolations';
 import { EditorUiProvider, useCreateEditorUiController } from './editor-ui';
@@ -77,9 +72,7 @@ import {
   getNodeBorderColor,
 } from './nodeGraphTransforms';
 import { GET_NODE_GRAPH, type NodeFieldOverrides, nodeGraphOverridesVar } from './queries';
-import ScenarioDetailsPanel from './scenarios/ScenarioDetailsPanel';
-import ScenariosPanel from './scenarios/ScenariosPanel';
-import { closeScenarioPanel, scenarioPanelVar, selectScenario } from './scenarios/state';
+import { closeScenarioPanel, scenarioPanelVar } from './scenarios/state';
 import { useCreateEdge } from './useCreateEdge';
 import { useEditorApolloContext } from './useEditorApolloContext';
 import { useEditorPublishState } from './useEditorPublishState';
@@ -100,7 +93,7 @@ const PANEL_PEEK_WIDTH = 48;
 const NODE_POINTER_THRESHOLD = 4;
 
 /**
- * Paper styling of a base side panel (node details, scenarios). While an
+ * Paper styling of the node details side panel. While an
  * overlay drawer is open on top of it, the panel slides left so that a strip
  * of it stays visible beside the overlay; clicking the strip closes the overlay.
  */
@@ -165,6 +158,7 @@ const FlowCanvas = memo(function FlowCanvas({
   const { setEdges, setNodes } = useReactFlow<ElkNodeType>();
   // The minimap takes up too much of a phone-sized canvas to be worth it.
   const isSmallScreen = useMediaQuery((theme) => theme.breakpoints.down('sm'));
+  const scenarioPanelOpen = useReactiveVar(scenarioPanelVar) !== null;
   const readOnly = useIsEditorReadOnly();
   const createEdge = useCreateEdge();
   const [isConnecting, setIsConnecting] = useState(false);
@@ -314,7 +308,8 @@ const FlowCanvas = memo(function FlowCanvas({
       forceColorMode="light"
     >
       <Background color="#f0f0f0" />
-      <Controls>
+      {/* Moved clear of the scenario panel, which takes the left edge under the nav. */}
+      <Controls style={scenarioPanelOpen && !isSmallScreen ? { left: 372 } : undefined}>
         <NodeDisplaySettingsMenu onResetLayout={onResetLayout} />
       </Controls>
       {!isSmallScreen && <MiniMap nodeStrokeWidth={3} />}
@@ -598,26 +593,15 @@ function FlowEditor(props: {
     [highlightedNodeIds, inspectedNodeId, handleSnippedNodeClick, pickMode.dimmedNodeIds]
   );
 
-  // The node details drawer, the action wizard and the Scenarios panel all take
-  // the right edge of the canvas, so only one of them is open at a time: opening
-  // one closes the other two.
+  // The node details drawer and the action wizard both take the right edge of
+  // the canvas, so only one of them is open at a time. The scenario panel sits
+  // under the main nav on the left and stays open beside either.
   const wizardOpen = useReactiveVar(actionWizardVar).open;
-  const { open: scenariosOpen, selected: selectedScenario } = useReactiveVar(scenarioPanelVar);
-  const scenarioOverlayOpen = scenariosOpen && selectedScenario !== null;
   useEffect(() => {
     if (!wizardOpen) return;
     inspectNode(null, 'user');
-    closeScenarioPanel();
   }, [wizardOpen, inspectNode]);
-  useEffect(() => {
-    if (!scenariosOpen) return;
-    inspectNode(null, 'user');
-    closeActionWizard();
-  }, [scenariosOpen, inspectNode]);
-  useEffect(() => {
-    if (inspectedNodeId) closeScenarioPanel();
-  }, [inspectedNodeId]);
-  // The panel belongs to this view; don't let it reopen by itself on return.
+  // The scenario panel belongs to this view; don't let it reopen by itself on return.
   useEffect(() => closeScenarioPanel, []);
 
   const { pick: pickNode } = pickMode;
@@ -717,27 +701,6 @@ function FlowEditor(props: {
                   onShowDataset={(bindingId) => setOverlay({ kind: 'dataset', bindingId })}
                 />
               </Drawer>
-              <Drawer
-                variant="persistent"
-                anchor="right"
-                open={scenariosOpen}
-                slotProps={{
-                  paper: {
-                    // With the details panel on top, the list is a strip that closes it.
-                    onClick: () => {
-                      if (scenarioOverlayOpen) selectScenario(null);
-                    },
-                    sx: basePanelPaperSx(scenarioOverlayOpen),
-                  },
-                }}
-              >
-                <ScenariosPanel open={scenariosOpen} onClose={closeScenarioPanel} />
-              </Drawer>
-              <ScenarioDetailsPanel
-                selected={scenarioOverlayOpen ? selectedScenario : null}
-                onClose={() => selectScenario(null)}
-                width={OVERLAY_DRAWER_WIDTH}
-              />
               <MetricsDrawer
                 nodeId={overlay?.kind === 'metrics' ? overlay.nodeId : null}
                 nodeName={overlay?.kind === 'metrics' ? overlay.nodeName : null}

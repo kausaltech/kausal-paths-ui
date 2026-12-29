@@ -9,8 +9,6 @@ import type {
   EditorActivateScenarioMutationVariables,
   EditorResetSessionMutation,
   EditorResetSessionMutationVariables,
-  EditorScenarioActionCountQuery,
-  EditorScenarioActionCountQueryVariables,
   EditorScenarioValuesQuery,
   EditorScenarioValuesQueryVariables,
   EditorScenariosQuery,
@@ -313,27 +311,6 @@ export const GET_SESSION_VALUES: TypedDocumentNode<
     }
   }
   ${EDITOR_SCENARIO_PARAMETER}
-`;
-
-/**
- * Which actions are on in one scenario, for the figure on its row in the
- * list. Like `GET_SCENARIO_VALUES`, send it with `fetchPolicy: 'no-cache'`.
- */
-export const GET_SCENARIO_ACTION_COUNT: TypedDocumentNode<
-  EditorScenarioActionCountQuery,
-  EditorScenarioActionCountQueryVariables
-> = gql`
-  query EditorScenarioActionCount($scenario: ID!) {
-    instance {
-      id
-      model(scenario: $scenario) {
-        actions {
-          id
-          isEnabled
-        }
-      }
-    }
-  }
 `;
 
 /** Set (or, with `reset`, clear) the value one scenario gives a parameter. */

@@ -19,7 +19,7 @@ import { useTranslations } from 'next-intl';
 import { useEditorApolloContext } from '../useEditorApolloContext';
 import { useValueText } from './ScenarioValuesSection';
 import { GET_SCENARIO_VALUES, GET_SESSION_VALUES } from './queries';
-import { newFromUnsaved, selectScenario } from './state';
+import { newFromUnsaved, showScenarioPanel } from './state';
 import {
   type UnsavedChanges,
   sessionOnlyIds,
@@ -219,9 +219,9 @@ type Props = {
  * What can be done with a scenario's unsaved changes: save them to the
  * scenario, save the result as a new scenario, or discard them. Shown with
  * the scenario they belong to, which the editor then names "Baseline
- * (modified)": on its row in the list and in its details panel.
+ * (modified)", in its panel.
  *
- * Unsaved changes come from two places: edits made in the details panel, and
+ * Unsaved changes come from two places: edits made in the panel, and
  * the session's changes from trying things out on the graph. Nothing is stored
  * in the scenario until Save.
  */
@@ -307,7 +307,7 @@ export default function UnsavedChangesBox({ unsaved, readOnly, description }: Pr
                 size="small"
                 variant="outlined"
                 disabled={busy !== null}
-                onClick={() => selectScenario(newFromUnsaved(unsaved.scenario.uuid))}
+                onClick={() => showScenarioPanel(newFromUnsaved(unsaved.scenario.uuid))}
                 sx={buttonSx}
               >
                 {t('scenarios-session-save-as')}

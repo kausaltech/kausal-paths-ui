@@ -28,10 +28,7 @@ function rejection(info: OperationMessages): ScenarioRejectedError {
 }
 
 /** What a scenario write changes for the rest of the editor. */
-const SCENARIO_QUERIES = ['EditorScenarios', 'EditorPublishState', 'EditorActiveScenario'];
-
-/** As above, for a write that can change which actions are on: the list's figures follow. */
-const VALUE_QUERIES = [...SCENARIO_QUERIES, 'EditorScenarioActionCount'];
+const SCENARIO_QUERIES = ['EditorScenarios', 'EditorPublishState'];
 
 /**
  * Create, update and delete the model's scenarios. Each function handles the
@@ -104,7 +101,7 @@ export function useScenarioMutations() {
           updateMutation({
             ...options,
             variables: { instanceId, id, input, version: draftHeadTokenVar() },
-            refetchQueries: refetchGraph ? [...VALUE_QUERIES, 'NodeGraph'] : VALUE_QUERIES,
+            refetchQueries: refetchGraph ? [...SCENARIO_QUERIES, 'NodeGraph'] : SCENARIO_QUERIES,
           })
         );
         const payload = result.data?.instanceEditor.updateScenario;
@@ -153,7 +150,7 @@ export function useScenarioMutations() {
               reset,
               version: draftHeadTokenVar(),
             },
-            refetchQueries: refetchGraph ? [...VALUE_QUERIES, 'NodeGraph'] : VALUE_QUERIES,
+            refetchQueries: refetchGraph ? [...SCENARIO_QUERIES, 'NodeGraph'] : SCENARIO_QUERIES,
           })
         );
         const payload = result.data?.instanceEditor.setInstanceParameter;

@@ -4,13 +4,14 @@ import {
   Alert,
   Box,
   Button,
+  ButtonBase,
   Chip,
+  Collapse,
   Dialog,
   DialogActions,
   DialogContent,
   DialogContentText,
   DialogTitle,
-  Drawer,
   FormControl,
   FormControlLabel,
   FormHelperText,
@@ -26,39 +27,29 @@ import {
   alpha,
 } from '@mui/material';
 
-import { useMutation, useQuery, useReactiveVar } from '@apollo/client/react';
+import { useReactiveVar } from '@apollo/client/react';
 import { useTranslations } from 'next-intl';
-import { X } from 'react-bootstrap-icons';
+import { ChevronDown, ChevronRight, X } from 'react-bootstrap-icons';
 
-import {
-  type EditorScenarioFieldsFragment,
-  type EditorScenariosQuery,
-  ScenarioKind,
-} from '@/common/__generated__/graphql';
+import { type EditorScenarioFieldsFragment, ScenarioKind } from '@/common/__generated__/graphql';
 import { FieldLabel } from '../node-details/fields';
-import { useEditorApolloContext } from '../useEditorApolloContext';
 import { useIsEditorReadOnly } from '../useIsEditorReadOnly';
 import ScenarioValuesSection, { useValueText } from './ScenarioValuesSection';
 import UnsavedChangesBox from './UnsavedChangesBox';
-import { ACTIVATE_SCENARIO, GET_EDITOR_SCENARIOS } from './queries';
 import { CREATABLE_ROLES, type CreatableRole, roleLabelKey } from './roles';
 import {
+  ACTIVE_SCENARIO,
   type ScenarioPropertyDraft,
   clearDraft,
-  draftOf,
   isNewScenario,
-  scenarioDraftsVar,
   scenarioNoticeVar,
-  selectScenario,
   setDraftProperty,
+  showScenarioPanel,
   unsavedSourceOf,
 } from './state';
-import {
-  type SessionScenario,
-  type UnsavedChanges,
-  unsavedCount,
-  useUnsavedActions,
-} from './useSaveSessionScenario';
+import { useGraphScenario } from './useGraphScenario';
+import { useLeaveScenarioGuard } from './useLeaveScenarioGuard';
+import { type UnsavedChanges, unsavedCount, useUnsavedActions } from './useSaveSessionScenario';
 import { useScenarioMutations } from './useScenarioMutations';
 
 type Scenario = EditorScenarioFieldsFragment;
@@ -194,15 +185,19 @@ function PropertyField({
 
 function DeleteScenarioDialog({
   scenario,
+  fallbackId,
   open,
   onClose,
 }: {
   scenario: Scenario;
+  /** The scenario the graph goes to once this one is gone: the default scenario. */
+  fallbackId: string | null;
   open: boolean;
   onClose: () => void;
 }) {
   const t = useTranslations('model-editor');
   const { deleteScenario } = useScenarioMutations();
+  const { activate } = useUnsavedActions();
   const [deleting, setDeleting] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
 
@@ -215,9 +210,11 @@ function DeleteScenarioDialog({
     setDeleting(true);
     setRefusal(null);
     deleteScenario(scenario.uuid)
-      .then(() => {
+      .then(async () => {
         clearDraft(scenario.uuid);
-        selectScenario(null);
+        // The panel only shows the scenario on the graph, and this one is gone.
+        showScenarioPanel(null);
+        if (fallbackId) await activate(fallbackId);
       })
       // A scenario that pages, visualizations or nodes still refer to is
       // refused; the backend's message lists them.
@@ -255,49 +252,34 @@ function DeleteScenarioDialog({
 }
 
 /**
- * View and edit a scenario the model already has.
+ * View and edit the scenario the graph is computed from.
  *
  * Nothing is stored as it is edited. Every edit, to a property or a value,
  * becomes an unsaved change, tinted in place; "Save" writes them all.
  */
 function ExistingScenario({
-  scenario,
-  session,
-  pending,
+  unsaved,
+  fallbackId,
   onClose,
 }: {
-  scenario: Scenario;
-  /** The session's unsaved changes, when they were made on this scenario. */
-  session: SessionScenario | null;
-  /** Unsaved changes on the scenario the graph shows now, when that is another scenario. */
-  pending: UnsavedChanges | null;
+  /** The scenario, with what is unsaved on it. */
+  unsaved: UnsavedChanges;
+  /** See `DeleteScenarioDialog`. */
+  fallbackId: string | null;
   onClose: () => void;
 }) {
   const t = useTranslations('model-editor');
-  const previewOnly = useIsEditorReadOnly();
+  const readOnly = useIsEditorReadOnly();
   const { createScenario } = useScenarioMutations();
-  const [activate, { loading: activating }] = useMutation(ACTIVATE_SCENARIO, {
-    refetchQueries: 'active',
-    awaitRefetchQueries: true,
-  });
+  const { activate } = useUnsavedActions();
+  const { leave, busy: leaving, element: guard } = useLeaveScenarioGuard(unsaved, !readOnly);
   const [error, setError] = useState<string | null>(null);
-  const [duplicating, setDuplicating] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const notice = useReactiveVar(scenarioNoticeVar);
-  const draft = draftOf(useReactiveVar(scenarioDraftsVar), scenario.uuid);
-  const unsaved: UnsavedChanges = { scenario, draft, session };
+  const { scenario, draft } = unsaved;
   const count = unsavedCount(unsaved);
   const valueText = useValueText();
-
   const roleKey = roleLabelKey(scenario.kind);
-  // With the session's changes on it, this scenario is still what the graph is computed from.
-  const onGraph = scenario.isActive || session !== null;
-  // Only the scenario on the graph is edited: its unsaved changes are what the
-  // graph shows, and the session holds them for one scenario at a time.
-  const readOnly = previewOnly || !onGraph;
-  const { save: savePending, discard: discardPending } = useUnsavedActions();
-  const [confirmActivate, setConfirmActivate] = useState(false);
-  const [switching, setSwitching] = useState(false);
 
   const { properties } = draft;
   const name = properties.name ?? scenario.name;
@@ -311,38 +293,24 @@ function ExistingScenario({
     stored: NonNullable<ScenarioPropertyDraft[K]>
   ) => setDraftProperty(scenario.uuid, key, next === stored ? undefined : next);
 
-  const duplicate = () => {
-    setDuplicating(true);
-    setError(null);
-    createScenario({
-      id: crypto.randomUUID(),
-      name: t('scenarios-copy-name', { name: scenario.name }),
-      description: scenario.description || undefined,
-      isSelectable: scenario.isSelectable,
-      copyFrom: scenario.uuid,
-    })
-      .then(({ uuid }) => selectScenario(uuid))
-      .catch((err: unknown) => setError(errorMessage(err, t('scenarios-create-failed'))))
-      .finally(() => setDuplicating(false));
-  };
+  // The properties are closed to leave the column to the values, unless one
+  // of them has an unsaved change or needs attention, until the user chooses.
+  const [userExpanded, setUserExpanded] = useState<boolean | null>(null);
+  const propertiesOpen = userExpanded ?? (Object.keys(properties).length > 0 || !name.trim());
 
-  /** Make this the scenario on the graph, after dealing with unsaved changes on the current one. */
-  const activateNow = (before?: () => Promise<unknown>) => {
+  /** Copy the stored scenario and go to the copy. */
+  const duplicate = () => {
     setError(null);
-    setSwitching(true);
-    (before ? before() : Promise.resolve())
-      .then(() => activate({ variables: { id: scenario.id } }))
-      .catch((err: unknown) => setError(errorMessage(err, t('scenarios-activate-failed'))))
-      .finally(() => {
-        setSwitching(false);
-        setConfirmActivate(false);
+    leave(async () => {
+      const copy = await createScenario({
+        id: crypto.randomUUID(),
+        name: t('scenarios-copy-name', { name: scenario.name }),
+        description: scenario.description || undefined,
+        isSelectable: scenario.isSelectable,
+        copyFrom: scenario.uuid,
       });
-  };
-  const pendingCount = pending ? unsavedCount(pending) : 0;
-  const requestActivate = () => {
-    // Activating would leave those changes behind: the next edit clears them.
-    if (pending && pendingCount > 0) setConfirmActivate(true);
-    else activateNow();
+      await activate(copy.id);
+    });
   };
 
   return (
@@ -352,12 +320,7 @@ function ExistingScenario({
           count > 0 ? t('scenarios-session-modified-name', { name: scenario.name }) : scenario.name
         }
         onClose={onClose}
-        chips={
-          <>
-            {roleKey && <Chip label={t(roleKey)} size="small" variant="outlined" />}
-            {onGraph && <Chip label={t('scenarios-active')} size="small" color="primary" />}
-          </>
-        }
+        chips={<Chip label={t('scenarios-active')} size="small" color="primary" />}
       />
       <PanelBody>
         {error && (
@@ -370,119 +333,148 @@ function ExistingScenario({
             {notice.message}
           </Alert>
         )}
-        {!onGraph && !previewOnly && (
-          <Alert
-            severity="info"
-            action={
-              <Button
-                size="small"
-                color="inherit"
-                onClick={requestActivate}
-                disabled={activating || switching}
-                sx={buttonSx}
+        <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1 }}>
+          <ButtonBase
+            onClick={() => setUserExpanded(!propertiesOpen)}
+            aria-expanded={propertiesOpen}
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1,
+              width: '100%',
+              px: 1.5,
+              py: 1,
+              textAlign: 'left',
+              borderRadius: 1,
+              '&.Mui-focusVisible': { backgroundColor: 'action.focus' },
+            }}
+          >
+            {propertiesOpen ? (
+              <ChevronDown size={12} aria-hidden />
+            ) : (
+              <ChevronRight size={12} aria-hidden />
+            )}
+            <SectionTitle>{t('scenarios-properties')}</SectionTitle>
+            {!propertiesOpen && (
+              <Typography
+                noWrap
+                sx={{ fontSize: 12, color: 'text.secondary', ml: 'auto', minWidth: 0 }}
               >
-                {t('scenarios-activate')}
-              </Button>
-            }
-          >
-            {t('scenarios-activate-to-edit')}
-          </Alert>
-        )}
-        <SectionTitle>{t('scenarios-properties')}</SectionTitle>
-        <PropertyField changed={properties.name !== undefined} stored={scenario.name}>
-          <FieldLabel>{t('scenarios-name')}</FieldLabel>
-          <TextField
-            value={name}
-            onChange={(e) => setProperty('name', e.target.value, scenario.name)}
-            size="small"
-            fullWidth
-            disabled={readOnly}
-            error={!name.trim()}
-            helperText={!name.trim() ? t('scenarios-name-required') : undefined}
-            slotProps={{
-              input: { sx: { fontSize: 13 } },
-              htmlInput: { 'aria-label': t('scenarios-name') },
-            }}
-          />
-        </PropertyField>
-        <PropertyField
-          changed={properties.description !== undefined}
-          stored={scenario.description ?? ''}
-        >
-          <FieldLabel>{t('scenarios-description')}</FieldLabel>
-          <TextField
-            value={description}
-            onChange={(e) => setProperty('description', e.target.value, scenario.description ?? '')}
-            size="small"
-            fullWidth
-            multiline
-            minRows={3}
-            disabled={readOnly}
-            slotProps={{
-              input: { sx: { fontSize: 13 } },
-              htmlInput: { 'aria-label': t('scenarios-description') },
-            }}
-          />
-        </PropertyField>
-        <PropertyField
-          changed={properties.isSelectable !== undefined}
-          stored={valueText(null, scenario.isSelectable)}
-        >
-          <FormControlLabel
-            control={
-              <Switch
-                size="small"
-                checked={isSelectable}
-                disabled={readOnly}
-                onChange={(e) =>
-                  setProperty('isSelectable', e.target.checked, scenario.isSelectable)
-                }
-              />
-            }
-            label={t('scenarios-visible-to-visitors')}
-            slotProps={{ typography: { sx: { fontSize: 13, ml: 0.5 } } }}
-            sx={{ m: 0 }}
-          />
-        </PropertyField>
-        <Box>
-          <FieldLabel>{t('scenarios-role')}</FieldLabel>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Chip
-              label={roleKey ? t(roleKey) : t('scenarios-role-none')}
-              size="small"
-              variant="outlined"
-            />
-            <Typography variant="body2" sx={{ fontSize: 11, color: 'text.secondary' }}>
-              {t('scenarios-role-fixed-hint')}
-            </Typography>
-          </Box>
-        </Box>
-        {/* The default scenario's actions take their own declared state; the backend refuses the flag there. */}
-        {!scenario.isDefault && (
-          <PropertyField
-            changed={properties.allActionsEnabled !== undefined}
-            stored={valueText(null, scenario.allActionsEnabled)}
-          >
-            <FormControlLabel
-              control={
-                <Switch
+                {[
+                  isSelectable
+                    ? t('scenarios-visible-to-visitors')
+                    : t('scenarios-hidden-from-visitors'),
+                  ...(roleKey ? [t(roleKey)] : []),
+                ].join(' · ')}
+              </Typography>
+            )}
+          </ButtonBase>
+          <Collapse in={propertiesOpen} unmountOnExit>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, px: 1.5, pb: 1.5 }}>
+              <PropertyField changed={properties.name !== undefined} stored={scenario.name}>
+                <FieldLabel>{t('scenarios-name')}</FieldLabel>
+                <TextField
+                  value={name}
+                  onChange={(e) => setProperty('name', e.target.value, scenario.name)}
                   size="small"
-                  checked={allActionsEnabled}
+                  fullWidth
                   disabled={readOnly}
-                  onChange={(e) =>
-                    setProperty('allActionsEnabled', e.target.checked, scenario.allActionsEnabled)
-                  }
+                  error={!name.trim()}
+                  helperText={!name.trim() ? t('scenarios-name-required') : undefined}
+                  slotProps={{
+                    input: { sx: { fontSize: 13 } },
+                    htmlInput: { 'aria-label': t('scenarios-name') },
+                  }}
                 />
-              }
-              label={t('scenarios-actions-on-by-default')}
-              slotProps={{ typography: { sx: { fontSize: 13, ml: 0.5 } } }}
-              sx={{ m: 0 }}
-            />
-            <Typography variant="body2" sx={{ fontSize: 11, color: 'text.secondary', mt: 0.25 }}>
-              {t('scenarios-actions-on-by-default-desc')}
-            </Typography>
-          </PropertyField>
-        )}
+              </PropertyField>
+              <PropertyField
+                changed={properties.description !== undefined}
+                stored={scenario.description ?? ''}
+              >
+                <FieldLabel>{t('scenarios-description')}</FieldLabel>
+                <TextField
+                  value={description}
+                  onChange={(e) =>
+                    setProperty('description', e.target.value, scenario.description ?? '')
+                  }
+                  size="small"
+                  fullWidth
+                  multiline
+                  minRows={3}
+                  disabled={readOnly}
+                  slotProps={{
+                    input: { sx: { fontSize: 13 } },
+                    htmlInput: { 'aria-label': t('scenarios-description') },
+                  }}
+                />
+              </PropertyField>
+              <PropertyField
+                changed={properties.isSelectable !== undefined}
+                stored={valueText(null, scenario.isSelectable)}
+              >
+                <FormControlLabel
+                  control={
+                    <Switch
+                      size="small"
+                      checked={isSelectable}
+                      disabled={readOnly}
+                      onChange={(e) =>
+                        setProperty('isSelectable', e.target.checked, scenario.isSelectable)
+                      }
+                    />
+                  }
+                  label={t('scenarios-visible-to-visitors')}
+                  slotProps={{ typography: { sx: { fontSize: 13, ml: 0.5 } } }}
+                  sx={{ m: 0 }}
+                />
+              </PropertyField>
+              <Box>
+                <FieldLabel>{t('scenarios-role')}</FieldLabel>
+                <Chip
+                  label={roleKey ? t(roleKey) : t('scenarios-role-none')}
+                  size="small"
+                  variant="outlined"
+                />
+                <Typography variant="body2" sx={{ fontSize: 11, color: 'text.secondary', mt: 0.5 }}>
+                  {t('scenarios-role-fixed-hint')}
+                </Typography>
+              </Box>
+              {/* The default scenario's actions take their own declared state; the backend refuses the flag there. */}
+              {!scenario.isDefault && (
+                <PropertyField
+                  changed={properties.allActionsEnabled !== undefined}
+                  stored={valueText(null, scenario.allActionsEnabled)}
+                >
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        size="small"
+                        checked={allActionsEnabled}
+                        disabled={readOnly}
+                        onChange={(e) =>
+                          setProperty(
+                            'allActionsEnabled',
+                            e.target.checked,
+                            scenario.allActionsEnabled
+                          )
+                        }
+                      />
+                    }
+                    label={t('scenarios-actions-on-by-default')}
+                    slotProps={{ typography: { sx: { fontSize: 13, ml: 0.5 } } }}
+                    sx={{ m: 0 }}
+                  />
+                  <Typography
+                    variant="body2"
+                    sx={{ fontSize: 11, color: 'text.secondary', mt: 0.25 }}
+                  >
+                    {t('scenarios-actions-on-by-default-desc')}
+                  </Typography>
+                </PropertyField>
+              )}
+            </Box>
+          </Collapse>
+        </Box>
         <ScenarioValuesSection unsaved={unsaved} readOnly={readOnly} onError={setError} />
       </PanelBody>
       {/* Kept in view above the footer, so that Save is at hand wherever the edit was made. */}
@@ -498,88 +490,38 @@ function ExistingScenario({
       >
         <UnsavedChangesBox
           unsaved={unsaved}
-          readOnly={previewOnly}
+          readOnly={readOnly}
           description={t('scenarios-unsaved-count', { count })}
         />
       </Box>
-      <PanelFooter>
-        {!previewOnly && (
+      {!readOnly && (
+        <PanelFooter>
           <Button
             variant="outlined"
             size="small"
             onClick={duplicate}
-            disabled={duplicating}
+            disabled={leaving}
             sx={buttonSx}
           >
             {t('common-duplicate')}
           </Button>
-        )}
-        <Button
-          variant="outlined"
-          size="small"
-          onClick={requestActivate}
-          disabled={onGraph || activating || switching}
-          sx={buttonSx}
-        >
-          {t('scenarios-activate')}
-        </Button>
-        {!previewOnly && !scenario.isDefault && (
-          <Button
-            variant="outlined"
-            size="small"
-            color="error"
-            onClick={() => setDeleteOpen(true)}
-            sx={{ ...buttonSx, ml: 'auto' }}
-          >
-            {t('common-delete')}
-          </Button>
-        )}
-      </PanelFooter>
-      {pending && (
-        <Dialog
-          open={confirmActivate}
-          onClose={switching ? undefined : () => setConfirmActivate(false)}
-          maxWidth="xs"
-          fullWidth
-        >
-          <DialogTitle>
-            {t('scenarios-activate-unsaved-title', { name: pending.scenario.name })}
-          </DialogTitle>
-          <DialogContent>
-            <DialogContentText sx={{ fontSize: 14 }}>
-              {t('scenarios-activate-unsaved-body', {
-                count: pendingCount,
-                name: pending.scenario.name,
-                target: scenario.name,
-              })}
-            </DialogContentText>
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={() => setConfirmActivate(false)} disabled={switching} sx={buttonSx}>
-              {t('common-cancel')}
-            </Button>
+          {!scenario.isDefault && (
             <Button
-              onClick={() => activateNow(() => discardPending(pending))}
-              disabled={switching}
-              sx={buttonSx}
+              variant="outlined"
+              size="small"
+              color="error"
+              onClick={() => setDeleteOpen(true)}
+              sx={{ ...buttonSx, ml: 'auto' }}
             >
-              {t('scenarios-activate-discard')}
+              {t('common-delete')}
             </Button>
-            {!previewOnly && (
-              <Button
-                onClick={() => activateNow(() => savePending(pending))}
-                variant="contained"
-                disabled={switching}
-                sx={buttonSx}
-              >
-                {t('scenarios-activate-save')}
-              </Button>
-            )}
-          </DialogActions>
-        </Dialog>
+          )}
+        </PanelFooter>
       )}
+      {guard}
       <DeleteScenarioDialog
         scenario={scenario}
+        fallbackId={fallbackId}
         open={deleteOpen}
         onClose={() => setDeleteOpen(false)}
       />
@@ -595,6 +537,7 @@ const UNSAVED_SOURCE = 'unsaved';
 /**
  * A scenario that does not exist yet. Nothing is stored until Create: every
  * create is an entry in the model's change log, and the only undo is delete.
+ * Once created it becomes the scenario on the graph, which the panel then shows.
  */
 function NewScenario({
   scenarios,
@@ -602,7 +545,10 @@ function NewScenario({
   onClose,
 }: {
   scenarios: readonly Scenario[];
-  /** The scenario "Save as…" was chosen on, with its unsaved changes; null for a plain new scenario. */
+  /**
+   * The scenario "Save as…" was chosen on, with its unsaved changes; null for a
+   * plain new scenario, which is only offered when nothing is unsaved.
+   */
   source: UnsavedChanges | null;
   onClose: () => void;
 }) {
@@ -612,7 +558,7 @@ function NewScenario({
   const [description, setDescription] = useState('');
   const [isSelectable, setIsSelectable] = useState(true);
   const [role, setRole] = useState<CreatableRole | typeof NO_ROLE>(NO_ROLE);
-  const { saveAsNew } = useUnsavedActions();
+  const { saveAsNew, activate, discardAndActivate } = useUnsavedActions();
   const [copyFrom, setCopyFrom] = useState(source ? UNSAVED_SOURCE : EMPTY_SOURCE);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -632,23 +578,24 @@ function NewScenario({
       isSelectable,
       kind: role === NO_ROLE ? undefined : role,
     };
-    const created =
-      copyFrom === UNSAVED_SOURCE && source
-        ? saveAsNew(input, source).then(({ uuid, notStored }) => {
-            if (notStored.length > 0) {
-              scenarioNoticeVar({
-                uuid,
-                message: t('scenarios-session-partial', { parameters: notStored.join(', ') }),
-              });
-            }
-            return uuid;
-          })
-        : createScenario({
-            ...input,
-            copyFrom: copyFrom === EMPTY_SOURCE ? undefined : copyFrom,
-          }).then(({ uuid }) => uuid);
+    // "Save as…": the changes go into the new scenario, and the one they were
+    // made on is left as stored.
+    const created = source
+      ? saveAsNew(input, source).then(async ({ uuid, id, notStored }) => {
+          if (notStored.length > 0) {
+            scenarioNoticeVar({
+              uuid,
+              message: t('scenarios-session-partial', { parameters: notStored.join(', ') }),
+            });
+          }
+          await discardAndActivate(source, id);
+        })
+      : createScenario({
+          ...input,
+          copyFrom: copyFrom === EMPTY_SOURCE ? undefined : copyFrom,
+        }).then(({ id }) => activate(id));
     created
-      .then((uuid) => selectScenario(uuid))
+      .then(() => showScenarioPanel(ACTIVE_SCENARIO))
       .catch((err: unknown) => {
         setError(errorMessage(err, t('scenarios-create-failed')));
         setCreating(false);
@@ -758,6 +705,8 @@ function NewScenario({
           <Select
             value={copyFrom}
             displayEmpty
+            // "Save as…" is about this scenario and its changes.
+            disabled={source !== null}
             onChange={(e) => setCopyFrom(e.target.value)}
             inputProps={{ 'aria-label': t('scenarios-start-from') }}
             sx={{ fontSize: 13 }}
@@ -797,121 +746,57 @@ function NewScenario({
   );
 }
 
-type ActiveScenario = EditorScenariosQuery['instance']['model']['activeScenario'];
-
-/** The session's own changes on top of a scenario: the custom scenario, with a known base. */
-export function sessionScenario(active: ActiveScenario | undefined): SessionScenario | null {
-  // The session can be left on its custom scenario with no changes: it then
-  // computes exactly what its base does, and `parameterIds` is empty.
-  if (active?.kind !== ScenarioKind.Custom || !active.baseScenario) return null;
-  return {
-    baseId: active.baseScenario.id,
-    baseUuid: active.baseScenario.uuid,
-    baseName: active.baseScenario.name,
-    parameterIds: active.customizedParameters,
-  };
-}
-
 type Props = {
-  /** UUID of the scenario to show, `NEW_SCENARIO` for an unsaved one, or null when closed. */
-  selected: string | null;
+  /** What to show: a `scenarioPanelVar` value. */
+  view: string;
   onClose: () => void;
-  width: number;
 };
 
 /**
- * The scenario details drawer, which opens on top of the Scenarios panel: the
- * properties of one scenario, or of a new one that is not created yet.
+ * The scenario panel, shown under the main nav: the scenario the graph is
+ * computed from, with its properties, actions and parameter values, or the
+ * form for a new scenario. It is only ever about the active scenario, which
+ * leaves the right side of the graph to a node's results while values change.
  */
-export default function ScenarioDetailsPanel({ selected, onClose, width }: Props) {
+export default function ScenarioDetailsPanel({ view, onClose }: Props) {
   const t = useTranslations('model-editor');
-  const editorContext = useEditorApolloContext();
   const readOnly = useIsEditorReadOnly();
-  const open = selected !== null;
-  // Served from the cache the list panel keeps current.
-  const { data, loading } = useQuery(GET_EDITOR_SCENARIOS, {
-    context: editorContext,
-    skip: !open,
-  });
-  const scenarios = (data?.instance.model.scenarios ?? []).filter(
-    (scenario) => scenario.kind !== ScenarioKind.Custom
-  );
-  const isNew = isNewScenario(selected);
-  const session = sessionScenario(data?.instance.model.activeScenario);
-  const drafts = useReactiveVar(scenarioDraftsVar);
-  // The scenario the graph is computed from, with whatever is unsaved on it.
-  const graphScenario = scenarios.find((item) =>
-    session ? item.uuid === session.baseUuid : item.isActive
-  );
-  const onGraphUnsaved: UnsavedChanges | null = graphScenario
-    ? { scenario: graphScenario, draft: draftOf(drafts, graphScenario.uuid), session }
-    : null;
-  const sourceScenario = scenarios.find((item) => item.uuid === unsavedSourceOf(selected));
-  const source: UnsavedChanges | null = sourceScenario
-    ? {
-        scenario: sourceScenario,
-        draft: draftOf(drafts, sourceScenario.uuid),
-        session: session?.baseUuid === sourceScenario.uuid ? session : null,
-      }
-    : null;
-  const scenario = isNew ? null : (scenarios.find((item) => item.uuid === selected) ?? null);
+  const { scenarios, unsaved, loading } = useGraphScenario();
+  const isNew = isNewScenario(view);
+  // "Save as…" is for the scenario on the graph; if that has changed since, it is a plain new one.
+  const source = unsaved && unsavedSourceOf(view) === unsaved.scenario.uuid ? unsaved : null;
 
-  let content: ReactNode = null;
   if (isNew && !readOnly) {
-    content = (
+    return (
       <NewScenario
-        // Keyed so that "Start from" follows the way the panel was opened.
-        key={selected}
+        // Keyed so that "Start from" follows the way the form was opened.
+        key={view}
         scenarios={scenarios}
         source={source}
-        onClose={onClose}
+        // Cancelling "Save as…" goes back to the scenario it was chosen on.
+        onClose={source ? () => showScenarioPanel(ACTIVE_SCENARIO) : onClose}
       />
-    );
-  } else if (scenario) {
-    // Keyed so that the fields' local drafts start from the scenario shown.
-    content = (
-      <ExistingScenario
-        key={scenario.uuid}
-        scenario={scenario}
-        session={session?.baseUuid === scenario.uuid ? session : null}
-        pending={
-          onGraphUnsaved && onGraphUnsaved.scenario.uuid !== scenario.uuid ? onGraphUnsaved : null
-        }
-        onClose={onClose}
-      />
-    );
-  } else if (open && !loading) {
-    content = (
-      <>
-        <PanelHeader title={t('scenarios-title')} onClose={onClose} />
-        <PanelBody>
-          <Typography sx={{ color: 'text.secondary' }}>{t('scenarios-not-found')}</Typography>
-        </PanelBody>
-      </>
     );
   }
-
+  if (unsaved) {
+    return (
+      <ExistingScenario
+        // Keyed so that the panel's own state starts from the scenario shown.
+        key={unsaved.scenario.uuid}
+        unsaved={unsaved}
+        fallbackId={scenarios.find((scenario) => scenario.isDefault)?.id ?? null}
+        onClose={onClose}
+      />
+    );
+  }
   return (
-    <Drawer
-      variant="persistent"
-      anchor="right"
-      open={open}
-      slotProps={{
-        paper: {
-          component: 'section',
-          'aria-labelledby': 'scenario-details-title',
-          sx: {
-            width,
-            maxWidth: '100vw',
-            boxShadow: 14,
-            zIndex: (theme) => theme.zIndex.drawer + 1,
-            display: 'flex',
-            flexDirection: 'column',
-          },
-        },
-      }}
-    >
-      {content}
-    </Drawer>
+    <>
+      <PanelHeader title={t('scenarios-title')} onClose={onClose} />
+      <PanelBody>
+        {!loading && (
+          <Typography sx={{ color: 'text.secondary' }}>{t('scenarios-not-found')}</Typography>
+        )}
+      </PanelBody>
+    </>
   );
 }
