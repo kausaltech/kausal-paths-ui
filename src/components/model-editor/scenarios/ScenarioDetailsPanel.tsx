@@ -33,8 +33,8 @@ import { XLg } from 'react-bootstrap-icons';
 import { type EditorScenarioFieldsFragment, ScenarioKind } from '@/common/__generated__/graphql';
 import { FieldLabel } from '../node-details/fields';
 import { useIsEditorReadOnly } from '../useIsEditorReadOnly';
+import ScenarioSaveFooter from './ScenarioSaveFooter';
 import ScenarioValuesSection, { useValueText } from './ScenarioValuesSection';
-import UnsavedChangesBox from './UnsavedChangesBox';
 import { CREATABLE_ROLES, type CreatableRole, roleLabelKey } from './roles';
 import {
   ACTIVE_SCENARIO,
@@ -47,7 +47,6 @@ import {
   unsavedSourceOf,
 } from './state';
 import { useGraphScenario } from './useGraphScenario';
-import { useLeaveScenarioGuard } from './useLeaveScenarioGuard';
 import { type UnsavedChanges, unsavedCount, useUnsavedActions } from './useSaveSessionScenario';
 import { useScenarioMutations } from './useScenarioMutations';
 
@@ -271,9 +270,6 @@ function ExistingScenario({
 }) {
   const t = useTranslations('model-editor');
   const readOnly = useIsEditorReadOnly();
-  const { createScenario } = useScenarioMutations();
-  const { activate } = useUnsavedActions();
-  const { leave, busy: leaving, element: guard } = useLeaveScenarioGuard(unsaved, !readOnly);
   const [error, setError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const notice = useReactiveVar(scenarioNoticeVar);
@@ -293,21 +289,6 @@ function ExistingScenario({
     next: NonNullable<ScenarioPropertyDraft[K]>,
     stored: NonNullable<ScenarioPropertyDraft[K]>
   ) => setDraftProperty(scenario.uuid, key, next === stored ? undefined : next);
-
-  /** Copy the stored scenario and go to the copy. */
-  const duplicate = () => {
-    setError(null);
-    leave(async () => {
-      const copy = await createScenario({
-        id: crypto.randomUUID(),
-        name: t('scenarios-copy-name', { name: scenario.name }),
-        description: scenario.description || undefined,
-        isSelectable: scenario.isSelectable,
-        copyFrom: scenario.uuid,
-      });
-      await activate(copy.id);
-    });
-  };
 
   return (
     <>
@@ -428,48 +409,19 @@ function ExistingScenario({
         <Divider sx={{ mx: -1.5 }} />
         <ScenarioValuesSection unsaved={unsaved} readOnly={readOnly} onError={setError} />
       </PanelBody>
-      {/* Kept in view above the footer, so that Save is at hand wherever the edit was made. */}
-      <Box
-        sx={{
-          px: 1.5,
-          py: 1,
-          borderTop: '1px solid',
-          borderColor: 'divider',
-          flexShrink: 0,
-          '&:empty': { display: 'none' },
-        }}
-      >
-        <UnsavedChangesBox
-          unsaved={unsaved}
-          readOnly={readOnly}
-          description={t('scenarios-unsaved-count', { count })}
-        />
-      </Box>
-      {!readOnly && (
-        <PanelFooter>
+      <ScenarioSaveFooter unsaved={unsaved} readOnly={readOnly}>
+        {!scenario.isDefault && (
           <Button
             variant="outlined"
             size="small"
-            onClick={duplicate}
-            disabled={leaving}
-            sx={buttonSx}
+            color="error"
+            onClick={() => setDeleteOpen(true)}
+            sx={{ ...buttonSx, ml: 'auto' }}
           >
-            {t('common-duplicate')}
+            {t('common-delete')}
           </Button>
-          {!scenario.isDefault && (
-            <Button
-              variant="outlined"
-              size="small"
-              color="error"
-              onClick={() => setDeleteOpen(true)}
-              sx={{ ...buttonSx, ml: 'auto' }}
-            >
-              {t('common-delete')}
-            </Button>
-          )}
-        </PanelFooter>
-      )}
-      {guard}
+        )}
+      </ScenarioSaveFooter>
       <DeleteScenarioDialog
         scenario={scenario}
         fallbackId={fallbackId}
@@ -497,7 +449,7 @@ function NewScenario({
 }: {
   scenarios: readonly Scenario[];
   /**
-   * The scenario "Save as…" was chosen on, with its unsaved changes; null for a
+   * The scenario "Save as…" was chosen on, with any unsaved changes; null for a
    * plain new scenario, which is only offered when nothing is unsaved.
    */
   source: UnsavedChanges | null;
@@ -667,7 +619,12 @@ function NewScenario({
             </MenuItem>
             {source && (
               <MenuItem value={UNSAVED_SOURCE} sx={{ fontSize: 13 }}>
-                {t('scenarios-start-from-session', { name: source.scenario.name })}
+                {t(
+                  unsavedCount(source) > 0
+                    ? 'scenarios-start-from-session'
+                    : 'scenarios-start-from-copy',
+                  { name: source.scenario.name }
+                )}
               </MenuItem>
             )}
             {scenarios.map((scenario) => (

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import {
   Alert,
@@ -211,21 +211,21 @@ type Props = {
   unsaved: UnsavedChanges;
   /** The published preview: nothing can be stored, but the session can still drop its changes. */
   readOnly: boolean;
-  /** The line above the buttons, when the place needs one. */
-  description?: string;
+  /** Shown at the end of the button row. */
+  children?: ReactNode;
 };
 
 /**
- * What can be done with a scenario's unsaved changes: save them to the
- * scenario, save the result as a new scenario, or discard them. Shown with
- * the scenario they belong to, which the editor then names "Baseline
- * (modified)", in its panel.
+ * The scenario panel's footer: save the unsaved changes to the scenario, or
+ * save the scenario together with them as a new one. Both are always shown;
+ * Save is disabled when nothing is unsaved, and "Save as…" then makes a copy.
+ * While something is unsaved, a line above says how much and can discard it.
  *
  * Unsaved changes come from two places: edits made in the panel, and
  * the session's changes from trying things out on the graph. Nothing is stored
  * in the scenario until Save.
  */
-export default function UnsavedChangesBox({ unsaved, readOnly, description }: Props) {
+export default function ScenarioSaveFooter({ unsaved, readOnly, children }: Props) {
   const t = useTranslations('model-editor');
   const { save, discard } = useUnsavedActions();
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -276,47 +276,62 @@ export default function UnsavedChangesBox({ unsaved, readOnly, description }: Pr
 
   // A message outlives the changes it is about: a save can end with nothing
   // unsaved and still have something to report.
-  if (count === 0 && !message) return null;
+  if (readOnly && count === 0 && !message) return null;
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-      {count > 0 && description && (
-        <Typography variant="body2" sx={{ fontSize: 12, color: 'text.secondary' }}>
-          {description}
-        </Typography>
-      )}
+    <Box
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 1,
+        px: 1.5,
+        py: 1,
+        borderTop: '1px solid',
+        borderColor: 'divider',
+        flexShrink: 0,
+      }}
+    >
       {message && (
-        <Alert severity={message.severity} onClose={() => setMessage(null)} sx={{ mt: 0.5 }}>
+        <Alert severity={message.severity} onClose={() => setMessage(null)}>
           {message.text}
         </Alert>
       )}
       {count > 0 && (
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 0.5 }}>
-          {!readOnly && (
-            <>
-              <Button
-                size="small"
-                variant="contained"
-                disabled={busy !== null}
-                onClick={() => setConfirmOpen(true)}
-                sx={buttonSx}
-              >
-                {t('common-save')}
-              </Button>
-              <Button
-                size="small"
-                variant="outlined"
-                disabled={busy !== null}
-                onClick={() => showScenarioPanel(newFromUnsaved(unsaved.scenario.uuid))}
-                sx={buttonSx}
-              >
-                {t('scenarios-session-save-as')}
-              </Button>
-            </>
-          )}
-          <Button size="small" disabled={busy !== null} onClick={drop} sx={buttonSx}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Typography variant="body2" sx={{ fontSize: 12, color: 'text.secondary' }}>
+            {t('scenarios-unsaved-count', { count })}
+          </Typography>
+          <Button
+            size="small"
+            disabled={busy !== null}
+            onClick={drop}
+            sx={{ ...buttonSx, ml: 'auto', flexShrink: 0 }}
+          >
             {t('common-discard-changes')}
           </Button>
+        </Box>
+      )}
+      {!readOnly && (
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+          <Button
+            size="small"
+            variant="contained"
+            disabled={count === 0 || busy !== null}
+            onClick={() => setConfirmOpen(true)}
+            sx={buttonSx}
+          >
+            {t('common-save')}
+          </Button>
+          <Button
+            size="small"
+            variant="outlined"
+            disabled={busy !== null}
+            onClick={() => showScenarioPanel(newFromUnsaved(unsaved.scenario.uuid))}
+            sx={buttonSx}
+          >
+            {t('scenarios-session-save-as')}
+          </Button>
+          {children}
         </Box>
       )}
       <SaveChangesDialog

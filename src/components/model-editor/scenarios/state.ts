@@ -32,7 +32,7 @@ export const NEW_SCENARIO = 'new';
 const NEW_FROM_UNSAVED_PREFIX = 'new-from:';
 
 /**
- * As `NEW_SCENARIO`, with "Start from" preset to a scenario together with its
+ * As `NEW_SCENARIO`, with "Start from" preset to a scenario together with any
  * unsaved changes: what "Save as…" opens.
  */
 export function newFromUnsaved(scenarioUuid: string): string {

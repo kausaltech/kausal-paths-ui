@@ -1,15 +1,16 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 
 import {
   Alert,
   Box,
   Button,
+  ButtonBase,
   CircularProgress,
-  IconButton,
   InputAdornment,
   ListItemText,
   Menu,
   MenuItem,
+  Paper,
   Select,
   Switch,
   TextField,
@@ -442,7 +443,7 @@ function ParameterRow({
   return (
     <Box sx={{ ...(isUnsaved ? unsavedRowSx : rowSx), ...(stacked ? stackedRowSx : null) }}>
       <Box sx={{ minWidth: 0, gridArea: stacked ? 'name' : undefined }}>
-        <Typography sx={{ fontSize: 13 }} title={param.description ?? undefined}>
+        <Typography sx={{ fontSize: 12 }} title={param.description ?? undefined}>
           {label}
         </Typography>
         {entry && (
@@ -491,7 +492,7 @@ function ParameterRow({
   );
 }
 
-function ActionRow({
+function ActionCard({
   action,
   scenario,
   overrides,
@@ -512,6 +513,7 @@ function ActionRow({
 }) {
   const t = useTranslations('model-editor');
   const valueText = useValueText();
+  const titleId = useId();
   const enabledId = enabledParameterId(action);
   // The switch is the row itself; the rest are the action's own parameters.
   const ownParameters = action.parameters.filter((param) => param.nodeRelativeId !== ENABLED);
@@ -531,33 +533,50 @@ function ActionRow({
     action.parameters.find((param) => param.nodeRelativeId === ENABLED)?.isCustomizable ?? true;
 
   return (
-    <Box>
-      <Box sx={isUnsaved ? unsavedRowSx : rowSx}>
-        <Box sx={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
-          {ownParameters.length > 0 ? (
-            <IconButton
-              size="small"
+    <Paper
+      sx={{
+        // As wide as the unsaved tint's negative margin, so that it fills the card.
+        px: 1,
+        overflow: 'hidden',
+        borderRadius: 1,
+        // Fainter than the theme's smallest shadow; the border does most of the work.
+        boxShadow: '0 1px 2px rgba(15, 23, 42, 0.06)',
+      }}
+    >
+      <Box sx={{ ...(isUnsaved ? unsavedRowSx : rowSx), py: 0.5 }}>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography id={titleId} sx={{ fontSize: 12 }}>
+            {action.name}
+          </Typography>
+          {entry && (
+            <Typography sx={{ fontSize: 11, color: 'text.secondary' }}>
+              {entry.reset
+                ? t('scenarios-unsaved-reset')
+                : t('scenarios-unsaved-stored', { value: valueText(null, action.isEnabled) })}
+              {entry.source === 'panel' && ` · ${t('scenarios-unsaved-not-on-graph')}`}
+            </Typography>
+          )}
+          {ownParameters.length > 0 && (
+            <ButtonBase
               onClick={() => setUserExpanded(!expanded)}
               aria-expanded={expanded}
-              aria-label={t('scenarios-action-parameters', { name: action.name })}
-              sx={{ ml: -0.75, mr: 0.25 }}
+              aria-describedby={titleId}
+              sx={{
+                display: 'flex',
+                gap: 0.5,
+                py: 0.25,
+                fontFamily: 'inherit',
+                fontSize: 11,
+                color: 'text.secondary',
+                borderRadius: 0.5,
+                '&:hover': { color: 'text.primary' },
+                '&.Mui-focusVisible': { backgroundColor: 'action.focus' },
+              }}
             >
-              {expanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
-            </IconButton>
-          ) : (
-            <Box sx={{ width: 22, flexShrink: 0 }} />
+              {expanded ? <ChevronDown size={10} /> : <ChevronRight size={10} />}
+              {t('scenarios-action-parameter-count', { count: ownParameters.length })}
+            </ButtonBase>
           )}
-          <Box sx={{ minWidth: 0 }}>
-            <Typography sx={{ fontSize: 13 }}>{action.name}</Typography>
-            {entry && (
-              <Typography sx={{ fontSize: 11, color: 'text.secondary' }}>
-                {entry.reset
-                  ? t('scenarios-unsaved-reset')
-                  : t('scenarios-unsaved-stored', { value: valueText(null, action.isEnabled) })}
-                {entry.source === 'panel' && ` · ${t('scenarios-unsaved-not-on-graph')}`}
-              </Typography>
-            )}
-          </Box>
         </Box>
         <Box sx={widgetCellSx}>
           <Switch
@@ -594,8 +613,9 @@ function ActionRow({
       {expanded && (
         <Box
           sx={{
-            ml: 0.75,
-            pl: 1.75,
+            // The line runs down from the chevron above it.
+            ml: 0.5,
+            pl: 1.5,
             mb: 1,
             borderLeft: '2px solid',
             borderColor: 'divider',
@@ -615,7 +635,7 @@ function ActionRow({
           ))}
         </Box>
       )}
-    </Box>
+    </Paper>
   );
 }
 
@@ -631,7 +651,7 @@ function GroupTitle({ children }: { children: ReactNode }) {
   return (
     <Typography
       component="h4"
-      sx={{ fontSize: 11, fontWeight: 600, color: 'text.secondary', mt: 1, mb: 0.25 }}
+      sx={{ fontSize: 11, fontWeight: 600, color: 'text.secondary', mt: 1, mb: 0.75 }}
     >
       {children}
     </Typography>
@@ -796,19 +816,21 @@ export default function ScenarioValuesSection({ unsaved: changes, readOnly, onEr
       {sections.map((section) => (
         <Box key={section.id}>
           {section.name && <GroupTitle>{section.name}</GroupTitle>}
-          {section.actions.map((action) => (
-            <ActionRow
-              key={action.id}
-              action={action}
-              scenario={scenario}
-              overrides={overrides}
-              defaultOverrides={defaultOverrides}
-              unsaved={unsaved}
-              readOnly={readOnly}
-              busyId={busyId}
-              commit={commit}
-            />
-          ))}
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
+            {section.actions.map((action) => (
+              <ActionCard
+                key={action.id}
+                action={action}
+                scenario={scenario}
+                overrides={overrides}
+                defaultOverrides={defaultOverrides}
+                unsaved={unsaved}
+                readOnly={readOnly}
+                busyId={busyId}
+                commit={commit}
+              />
+            ))}
+          </Box>
         </Box>
       ))}
       <SectionTitle>{t('scenarios-global-parameters')}</SectionTitle>
