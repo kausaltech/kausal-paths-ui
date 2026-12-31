@@ -99,7 +99,7 @@ export default function ScenarioSelector() {
       }}
     >
       <Divider />
-      {/* `describeChild` keeps the scenario name as the button's accessible name. */}
+      {/* `describeChild` keeps the row's text as the button's accessible name. */}
       <Tooltip title={t('editor-active-scenario')} placement="right" arrow describeChild>
         <ListItemButton
           ref={toggleRef}
@@ -112,9 +112,20 @@ export default function ScenarioSelector() {
           aria-controls={listId}
           aria-busy={busy}
           selected={panelOpen && !expanded}
-          sx={{ px: 1.5, py: 0.75, gap: 0.75, color: 'text.secondary' }}
+          sx={{
+            px: 1.5,
+            py: 0.75,
+            gap: 0.75,
+            color: 'text.secondary',
+            // While open, the same colours as the list it opens.
+            ...(expanded && {
+              backgroundColor: 'grey.100',
+              '&:hover, &.Mui-focusVisible': { backgroundColor: 'grey.200' },
+            }),
+          }}
         >
-          {graphScenario && (
+          {/* The open list marks the active scenario, so the row does not name it too. */}
+          {graphScenario && !expanded && (
             <Typography component="span" sx={{ flexShrink: 0, fontSize: 12 }}>
               {t('scenarios-selector-label')}
             </Typography>
@@ -123,7 +134,7 @@ export default function ScenarioSelector() {
             noWrap
             sx={{ flex: 1, minWidth: 0, fontSize: 12, fontWeight: 500, color: 'text.primary' }}
           >
-            {graphScenario ? modified(graphScenario) : t('scenarios-title')}
+            {graphScenario && !expanded ? modified(graphScenario) : t('scenarios-title')}
           </Typography>
           {busy ? (
             <CircularProgress size={12} thickness={5} color="inherit" sx={{ flexShrink: 0 }} />
