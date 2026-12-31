@@ -7,6 +7,7 @@ import {
   ButtonBase,
   CircularProgress,
   InputAdornment,
+  Link,
   ListItemText,
   Menu,
   MenuItem,
@@ -15,6 +16,7 @@ import {
   Switch,
   TextField,
   type Theme,
+  Tooltip,
   Typography,
   alpha,
 } from '@mui/material';
@@ -28,6 +30,7 @@ import {
   type EditorScenarioValuesQuery,
   ParameterOwner,
 } from '@/common/__generated__/graphql';
+import { requestNodeFocus } from '../editor-ui';
 import { useEditorApolloContext } from '../useEditorApolloContext';
 import { GET_EDITOR_SCENARIOS, GET_SCENARIO_VALUES, GET_SESSION_VALUES } from './queries';
 import { type ValueChange, setDraftValue } from './state';
@@ -545,9 +548,25 @@ function ActionCard({
     >
       <Box sx={{ ...(isUnsaved ? unsavedRowSx : rowSx), py: 0.5 }}>
         <Box sx={{ minWidth: 0 }}>
-          <Typography id={titleId} sx={{ fontSize: 12 }}>
-            {action.name}
-          </Typography>
+          <Tooltip title={t('scenarios-show-on-graph')} arrow describeChild>
+            <Link
+              id={titleId}
+              component="button"
+              type="button"
+              onClick={() => requestNodeFocus(action.id)}
+              sx={{
+                fontFamily: 'inherit',
+                fontSize: 12,
+                lineHeight: 1.5,
+                textAlign: 'left',
+                // In the text colour, to keep a long list of actions calm.
+                color: 'text.primary',
+                '&:hover': { color: 'primary.main', textDecoration: 'underline' },
+              }}
+            >
+              {action.name}
+            </Link>
+          </Tooltip>
           {entry && (
             <Typography sx={{ fontSize: 11, color: 'text.secondary' }}>
               {entry.reset

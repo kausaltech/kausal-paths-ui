@@ -676,6 +676,7 @@
   "scenarios-start-from-hint": "A copy starts with the other scenario's parameter values.",
   "scenarios-visible-to-visitors": "Visible to visitors",
   "scenarios-action-parameter-count": "{count, plural, one {# parameter} other {# parameters}}",
+  "scenarios-show-on-graph": "Show on the graph",
   "scenarios-actions": "Actions",
   "scenarios-actions-none": "This model has no actions.",
   "scenarios-actions-ungrouped": "Other actions",

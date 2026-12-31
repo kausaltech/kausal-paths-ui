@@ -640,6 +640,7 @@
   "scenarios-start-from-hint": "Eine Kopie beginnt mit den Parameterwerten des anderen Szenarios.",
   "scenarios-visible-to-visitors": "Für Besucher sichtbar",
   "scenarios-action-parameter-count": "{count, plural, one {# Parameter} other {# Parameter}}",
+  "scenarios-show-on-graph": "Im Graphen anzeigen",
   "scenarios-actions": "Maßnahmen",
   "scenarios-actions-none": "Dieses Modell hat keine Maßnahmen.",
   "scenarios-actions-ungrouped": "Weitere Maßnahmen",

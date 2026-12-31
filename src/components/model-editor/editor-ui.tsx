@@ -13,6 +13,7 @@ import {
 
 import { Box } from '@mui/material';
 
+import { makeVar } from '@apollo/client';
 import { useReactFlow } from '@xyflow/react';
 
 import type {
@@ -64,6 +65,19 @@ export type EditorUiController = {
   edges: readonly EditorNodeEdgeFragment[];
   nodeMap: ReadonlyMap<string, EditorNodeFieldsFragment>;
 };
+
+/**
+ * A node the graph has been asked to focus from outside its component tree,
+ * where the `focusNode` action is out of reach: the main nav and the scenario
+ * panel in it are rendered by the editor shell. `useGraphNavigation` takes the
+ * request and clears it. An object, so that asking for the same node again counts.
+ */
+export const nodeFocusRequestVar = makeVar<{ nodeRef: string } | null>(null);
+
+/** Focus a node on the graph and open its details, from outside the graph. */
+export function requestNodeFocus(nodeRef: string): void {
+  nodeFocusRequestVar({ nodeRef });
+}
 
 const EditorUiContext = createContext<EditorUiController | null>(null);
 

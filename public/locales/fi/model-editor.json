@@ -635,6 +635,7 @@
   "scenarios-start-from-hint": "Kopio alkaa toisen skenaarion parametriarvoilla.",
   "scenarios-visible-to-visitors": "Näkyy kävijöille",
   "scenarios-action-parameter-count": "{count, plural, one {# parametri} other {# parametria}}",
+  "scenarios-show-on-graph": "Näytä graafissa",
   "scenarios-actions": "Toimenpiteet",
   "scenarios-actions-none": "Tässä mallissa ei ole toimenpiteitä.",
   "scenarios-actions-ungrouped": "Muut toimenpiteet",

@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 
+import { useReactiveVar } from '@apollo/client/react';
 import { type OnMoveEnd, type Viewport, useReactFlow } from '@xyflow/react';
 
 import type { EditorNodeFieldsFragment } from '@/common/__generated__/graphql';
-import { useEditorUiActions } from './editor-ui';
+import { nodeFiltersVar } from '@/common/cache';
+import { nodeFocusRequestVar, useEditorUiActions } from './editor-ui';
 import { saveViewport } from './layoutCache';
 
 type Params = {
@@ -24,6 +26,7 @@ type Params = {
  *   applied, unless a `?node=` deep-link takes precedence;
  * - handles `?node=<identifier>` deep-links by inspecting and centering the
  *   target node;
+ * - does the same for nodes asked for from outside the graph (`requestNodeFocus`);
  * - mirrors the currently inspected node back into the URL so the view is
  *   linkable/refreshable;
  * - persists the viewport after every pan/zoom via the returned `onMoveEnd`.
@@ -40,6 +43,7 @@ export function useGraphNavigation({
   const requestedNodeKey = searchParams.get('node');
   const { setViewport } = useReactFlow();
   const { focusNode } = useEditorUiActions();
+  const focusRequest = useReactiveVar(nodeFocusRequestVar);
   const handledNodeKeyRef = useRef<string | null>(null);
   const viewportRestoredRef = useRef(false);
 
@@ -77,6 +81,25 @@ export function useGraphNavigation({
       if (result.status !== 'focused') handledNodeKeyRef.current = null;
     });
   }, [requestedNodeKey, isLayoutCurrent, focusNode]);
+
+  // A node asked for from outside the graph. Waits for the layout like the
+  // deep-link above.
+  useEffect(() => {
+    if (!focusRequest || !isLayoutCurrent) return;
+    void focusNode(focusRequest.nodeRef, { origin: 'user', highlight: true }).then((result) => {
+      if (nodeFocusRequestVar() !== focusRequest) return;
+      if (result.status === 'hidden-by-filter' && nodeFiltersVar().outcomeId !== null) {
+        // Asking for the node outranks the outcome filter that hides it. The
+        // request stays, and runs again once the unfiltered layout is applied.
+        nodeFiltersVar({ ...nodeFiltersVar(), outcomeId: null });
+        return;
+      }
+      nodeFocusRequestVar(null);
+    });
+  }, [focusRequest, isLayoutCurrent, focusNode]);
+
+  // A request belongs to this view; don't let it run on the next visit.
+  useEffect(() => () => void nodeFocusRequestVar(null), []);
 
   // Mirror the inspected node back into the URL (`?node=<identifier>`) so
   // the view is linkable/refreshable. Uses `window.history.replaceState` rather
