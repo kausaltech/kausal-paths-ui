@@ -2112,7 +2112,7 @@ export type EditorScenarioValuesQueryVariables = Exact<{
 }>;
 
 
-export type EditorScenarioValuesQuery = { __typename: 'Query', instance: { __typename: 'InstanceType', id: string, actionGroups: Array<{ __typename: 'ActionGroupType', id: string, name: string, order: number }>, model: { __typename: 'InstanceModel', parameters: Array<
+export type EditorScenarioValuesQuery = { __typename: 'Query', instance: { __typename: 'InstanceType', id: string, actionGroups: Array<{ __typename: 'ActionGroupType', id: string, name: string, color: string | null, order: number }>, model: { __typename: 'InstanceModel', parameters: Array<
         | { __typename: 'BoolParameterType', id: string, nodeRelativeId: string | null, label: string | null, description: string | null, owner: ParameterOwner, isCustomizable: boolean, boolValue: boolean | null, boolDefault: boolean | null }
         | { __typename: 'ChoiceParameterType', id: string, nodeRelativeId: string | null, label: string | null, description: string | null, owner: ParameterOwner, isCustomizable: boolean, choiceValue: string | null, choiceDefault: string | null, choices: Array<{ __typename: 'ParameterChoiceType', id: string, label: string | null }> }
         | { __typename: 'NumberParameterType', minValue: number | null, maxValue: number | null, step: number | null, id: string, nodeRelativeId: string | null, label: string | null, description: string | null, owner: ParameterOwner, isCustomizable: boolean, numberValue: number | null, numberDefault: number | null, unit: { __typename: 'UnitType', id: string, short: string } | null }

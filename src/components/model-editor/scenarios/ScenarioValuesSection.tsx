@@ -30,6 +30,7 @@ import {
   type EditorScenarioValuesQuery,
   ParameterOwner,
 } from '@/common/__generated__/graphql';
+import { getNodeStyle } from '../ElkNode';
 import { requestNodeFocus } from '../editor-ui';
 import { useEditorApolloContext } from '../useEditorApolloContext';
 import { GET_EDITOR_SCENARIOS, GET_SCENARIO_VALUES, GET_SESSION_VALUES } from './queries';
@@ -666,14 +667,23 @@ function SectionTitle({ children }: { children: ReactNode }) {
   );
 }
 
-function GroupTitle({ children }: { children: ReactNode }) {
+/** An action group's name, after a dot in the group's colour as on the graph's node cards. */
+function GroupTitle({ color, children }: { color: string | null; children: ReactNode }) {
   return (
-    <Typography
-      component="h4"
-      sx={{ fontSize: 11, fontWeight: 600, color: 'text.secondary', mt: 1, mb: 0.75 }}
-    >
-      {children}
-    </Typography>
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: 1, mb: 0.75 }}>
+      {color && (
+        <Box
+          aria-hidden
+          sx={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, backgroundColor: color }}
+        />
+      )}
+      <Typography
+        component="h4"
+        sx={{ fontSize: 11, fontWeight: 600, color: 'text.secondary', minWidth: 0 }}
+      >
+        {children}
+      </Typography>
+    </Box>
   );
 }
 
@@ -815,11 +825,14 @@ export default function ScenarioValuesSection({ unsaved: changes, readOnly, onEr
     ...groups.map((group) => ({
       id: group.id,
       name: group.name,
+      // The node cards' fallback for a group without a colour.
+      color: group.color ?? getNodeStyle('action', '', false).border,
       actions: actions.filter((action) => action.group?.id === group.id),
     })),
     {
       id: '',
       name: groups.length > 0 ? t('scenarios-actions-ungrouped') : null,
+      color: null,
       actions: actions.filter((action) => !action.group || !groupIds.has(action.group.id)),
     },
   ].filter((section) => section.actions.length > 0);
@@ -834,7 +847,7 @@ export default function ScenarioValuesSection({ unsaved: changes, readOnly, onEr
       )}
       {sections.map((section) => (
         <Box key={section.id}>
-          {section.name && <GroupTitle>{section.name}</GroupTitle>}
+          {section.name && <GroupTitle color={section.color}>{section.name}</GroupTitle>}
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
             {section.actions.map((action) => (
               <ActionCard

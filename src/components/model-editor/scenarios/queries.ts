@@ -261,6 +261,7 @@ export const GET_SCENARIO_VALUES: TypedDocumentNode<
       actionGroups {
         id
         name
+        color
         order
       }
       model(scenario: $scenario) {
