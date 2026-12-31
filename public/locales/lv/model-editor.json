@@ -1,5 +1,4 @@
 {
-  "editor-status-checking": "Pārbauda modeli…",
   "editor-status-problem-count": "{count, plural, zero {# problēmu} one {# problēma} other {# problēmas}}",
   "nodes-problem-no-detail": "Nav pieejama papildu informācija.",
   "nodes-problem-phase-compute": "Aprēķins",

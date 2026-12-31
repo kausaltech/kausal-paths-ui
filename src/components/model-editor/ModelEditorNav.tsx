@@ -8,7 +8,6 @@ import { ArrowDropDown } from '@mui/icons-material';
 import {
   Box,
   Button,
-  CircularProgress,
   Divider,
   FormControl,
   IconButton,
@@ -35,7 +34,6 @@ import { useTranslations } from 'next-intl';
 import {
   BoxArrowUpRight,
   Box as BoxIcon,
-  CheckCircleFill,
   Compass,
   Database,
   Diagram2,
@@ -211,51 +209,32 @@ const MAX_RESULTS = 10;
 const ALL_OUTCOMES_VALUE = '__all__';
 
 /**
- * Model-wide fault-tolerance status, derived from `nodeStatusVar`. Shows a
- * spinner while the async compute pass is in flight, then a problem count (or
- * an all-clear tick once a clean compute has settled). Stays silent until the
- * first status arrives so it doesn't flash on load.
+ * The number of nodes with problems, model-wide, derived from `nodeStatusVar`.
+ * Shows nothing when there are none. Problems known before the async compute
+ * pass settles are counted right away, so the number can still change.
  */
-function ModelStatusIndicator() {
+function ModelIssuesIndicator() {
   const t = useTranslations('model-editor');
   const statuses = useReactiveVar(nodeStatusVar);
-  const entries = Object.values(statuses);
-  if (entries.length === 0) return null;
-
-  const pending = entries.some((e) => e.pending);
-  const problemCount = entries.filter((e) => e.status !== NodeStatus.Ok).length;
-
-  let icon: React.ReactNode;
-  let label: string;
-  let color: string;
-  if (pending) {
-    icon = <CircularProgress size={14} thickness={5} color="inherit" />;
-    label = t('editor-status-checking');
-    color = 'text.secondary';
-  } else if (problemCount > 0) {
-    icon = <ExclamationTriangleFill size={14} />;
-    label = t('editor-status-problem-count', { count: problemCount });
-    color = 'warning.main';
-  } else {
-    icon = <CheckCircleFill size={14} />;
-    label = '';
-    color = 'success.main';
-  }
+  const problemCount = Object.values(statuses).filter((e) => e.status !== NodeStatus.Ok).length;
+  if (problemCount === 0) return null;
 
   return (
-    <Tooltip title={label} arrow>
-      <Box
-        sx={{ display: 'flex', alignItems: 'center', gap: 0.5, px: 1, color, flexShrink: 0 }}
-        aria-label={label}
-      >
-        {icon}
-        {label && (
-          <Typography variant="caption" sx={{ fontSize: 11, whiteSpace: 'nowrap' }}>
-            {label}
-          </Typography>
-        )}
-      </Box>
-    </Tooltip>
+    <Box
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 0.5,
+        px: 1,
+        color: 'warning.main',
+        flexShrink: 0,
+      }}
+    >
+      <ExclamationTriangleFill size={14} />
+      <Typography variant="caption" sx={{ fontSize: 11, whiteSpace: 'nowrap' }}>
+        {t('editor-status-problem-count', { count: problemCount })}
+      </Typography>
+    </Box>
   );
 }
 
@@ -383,8 +362,10 @@ export default function ModelEditorNav() {
         <Box sx={{ display: 'flex', alignItems: 'stretch' }}>
           {!isContributor && <PreviewModeToggle />}
           {/* Describes the values computed on the graph, so only on the Nodes view. */}
-          {mode === 'nodes' && <ModelStatusIndicator />}
-          <Divider orientation="vertical" flexItem sx={{ ml: 'auto' }} />
+          <Box sx={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
+            {mode === 'nodes' && <ModelIssuesIndicator />}
+          </Box>
+          <Divider orientation="vertical" flexItem />
           <Button
             size="small"
             color="inherit"

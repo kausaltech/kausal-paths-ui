@@ -1,5 +1,4 @@
 {
-  "editor-status-checking": "Modell wird geprüft…",
   "editor-status-problem-count": "{count, plural, one {# Problem} other {# Probleme}}",
   "nodes-problem-no-detail": "Keine weiteren Details verfügbar.",
   "nodes-problem-phase-compute": "Berechnung",

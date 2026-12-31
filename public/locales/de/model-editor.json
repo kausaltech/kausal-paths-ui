@@ -384,7 +384,6 @@
   "editor-show-filters": "Filter anzeigen",
   "editor-stale-reload": "Neu laden",
   "editor-stale-version": "Dieses Modell wurde in einem anderen Tab bearbeitet. Laden Sie neu, um die neuesten Änderungen zu sehen.",
-  "editor-status-checking": "Modell wird geprüft…",
   "editor-status-problem-count": "{count, plural, one {# Hinweis im Modell} other {# Hinweise im Modell}}",
   "editor-this-model": "Dieses Modell",
   "editor-unpublished-changes": "Änderungen an diesem Modell wurden noch nicht veröffentlicht.",

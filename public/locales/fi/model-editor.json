@@ -381,7 +381,6 @@
   "editor-show-filters": "Näytä suodattimet",
   "editor-stale-reload": "Lataa uudelleen",
   "editor-stale-version": "Tätä mallia muokattiin toisessa välilehdessä. Lataa uudelleen nähdäksesi viimeisimmät muutokset.",
-  "editor-status-checking": "Tarkistetaan mallia…",
   "editor-status-problem-count": "{count, plural, one {# huomio mallissa} other {# huomiota mallissa}}",
   "editor-this-model": "Tämä malli",
   "editor-unpublished-changes": "Tämän mallin muutoksia ei ole vielä julkaistu.",

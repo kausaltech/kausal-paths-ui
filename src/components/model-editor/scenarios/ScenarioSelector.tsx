@@ -158,7 +158,7 @@ export default function ScenarioSelector() {
             </ListItem>
           )}
           {error && scenarios.length === 0 && (
-            <ListItem sx={{ fontSize: 13, color: 'error.main' }}>
+            <ListItem sx={{ fontSize: 12, color: 'error.main' }}>
               {t('scenarios-failed-to-load', { error: error.message })}
             </ListItem>
           )}
@@ -187,12 +187,13 @@ export default function ScenarioSelector() {
                   onClick={() => choose(scenario, false)}
                   sx={{
                     px: 1.5,
+                    py: 0.75,
                     flexDirection: 'column',
                     alignItems: 'flex-start',
                     gap: 0.25,
                   }}
                 >
-                  <Typography sx={{ fontSize: 13, fontWeight: onGraph ? 600 : 400 }}>
+                  <Typography sx={{ fontSize: 12, fontWeight: onGraph ? 600 : 400 }}>
                     {modified(scenario)}
                   </Typography>
                   {onGraph && count > 0 && (
@@ -209,11 +210,11 @@ export default function ScenarioSelector() {
         {!previewOnly && (
           <>
             <Divider />
-            <ListItemButton dense onClick={add} sx={{ px: 1.5 }}>
+            <ListItemButton dense onClick={add} sx={{ px: 1.5, py: 0.75 }}>
               <ListItemIcon sx={{ minWidth: 24 }}>
                 <Plus size={16} />
               </ListItemIcon>
-              <ListItemText slotProps={{ primary: { sx: { fontSize: 13 } } }}>
+              <ListItemText slotProps={{ primary: { sx: { fontSize: 12 } } }}>
                 {t('scenarios-add')}
               </ListItemText>
             </ListItemButton>
