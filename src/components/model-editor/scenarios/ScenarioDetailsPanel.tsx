@@ -4,14 +4,13 @@ import {
   Alert,
   Box,
   Button,
-  ButtonBase,
   Chip,
-  Collapse,
   Dialog,
   DialogActions,
   DialogContent,
   DialogContentText,
   DialogTitle,
+  Divider,
   FormControl,
   FormControlLabel,
   FormHelperText,
@@ -29,7 +28,7 @@ import {
 
 import { useReactiveVar } from '@apollo/client/react';
 import { useTranslations } from 'next-intl';
-import { ChevronDown, ChevronRight, X } from 'react-bootstrap-icons';
+import { XLg } from 'react-bootstrap-icons';
 
 import { type EditorScenarioFieldsFragment, ScenarioKind } from '@/common/__generated__/graphql';
 import { FieldLabel } from '../node-details/fields';
@@ -74,8 +73,8 @@ function PanelHeader({
         display: 'flex',
         alignItems: 'center',
         gap: 1,
-        px: 2,
-        py: 1.5,
+        px: 1.5,
+        py: 0.75,
         borderBottom: '1px solid',
         borderColor: 'divider',
         flexShrink: 0,
@@ -85,8 +84,8 @@ function PanelHeader({
         id="scenario-details-title"
         variant="h6"
         component="h2"
-        noWrap
-        sx={{ fontSize: 16, fontWeight: 600, minWidth: 0 }}
+        // Long names wrap, so that "(modified)" at the end is never cut off.
+        sx={{ fontSize: 13, fontWeight: 600, minWidth: 0, overflowWrap: 'anywhere' }}
       >
         {title}
       </Typography>
@@ -95,9 +94,11 @@ function PanelHeader({
         size="small"
         onClick={onClose}
         aria-label={t('common-close')}
-        sx={{ ml: 'auto', flexShrink: 0 }}
+        // The negative margin is the button's own padding: it puts the icon, not
+        // the button's edge, in line with the icons in the nav box above.
+        sx={{ ml: 'auto', mr: '-5px', p: '5px', flexShrink: 0 }}
       >
-        <X size={20} />
+        <XLg size={12} />
       </IconButton>
     </Box>
   );
@@ -107,7 +108,7 @@ function PanelBody({ children }: { children: ReactNode }) {
   return (
     <Box
       sx={{
-        p: 2,
+        p: 1.5,
         flex: 1,
         minHeight: 0,
         overflowY: 'auto',
@@ -128,7 +129,7 @@ function PanelFooter({ children }: { children: ReactNode }) {
         display: 'flex',
         alignItems: 'center',
         gap: 1,
-        px: 2,
+        px: 1.5,
         py: 1.5,
         borderTop: '1px solid',
         borderColor: 'divider',
@@ -293,11 +294,6 @@ function ExistingScenario({
     stored: NonNullable<ScenarioPropertyDraft[K]>
   ) => setDraftProperty(scenario.uuid, key, next === stored ? undefined : next);
 
-  // The properties are closed to leave the column to the values, unless one
-  // of them has an unsaved change or needs attention, until the user chooses.
-  const [userExpanded, setUserExpanded] = useState<boolean | null>(null);
-  const propertiesOpen = userExpanded ?? (Object.keys(properties).length > 0 || !name.trim());
-
   /** Copy the stored scenario and go to the copy. */
   const duplicate = () => {
     setError(null);
@@ -316,11 +312,13 @@ function ExistingScenario({
   return (
     <>
       <PanelHeader
-        title={
-          count > 0 ? t('scenarios-session-modified-name', { name: scenario.name }) : scenario.name
-        }
+        title={t('scenarios-edit-title', {
+          name:
+            count > 0
+              ? t('scenarios-session-modified-name', { name: scenario.name })
+              : scenario.name,
+        })}
         onClose={onClose}
-        chips={<Chip label={t('scenarios-active')} size="small" color="primary" />}
       />
       <PanelBody>
         {error && (
@@ -333,154 +331,107 @@ function ExistingScenario({
             {notice.message}
           </Alert>
         )}
-        <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1 }}>
-          <ButtonBase
-            onClick={() => setUserExpanded(!propertiesOpen)}
-            aria-expanded={propertiesOpen}
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 1,
-              width: '100%',
-              px: 1.5,
-              py: 1,
-              textAlign: 'left',
-              borderRadius: 1,
-              '&.Mui-focusVisible': { backgroundColor: 'action.focus' },
+        <SectionTitle>{t('scenarios-properties')}</SectionTitle>
+        <PropertyField changed={properties.name !== undefined} stored={scenario.name}>
+          <FieldLabel>{t('scenarios-name')}</FieldLabel>
+          <TextField
+            value={name}
+            onChange={(e) => setProperty('name', e.target.value, scenario.name)}
+            size="small"
+            fullWidth
+            disabled={readOnly}
+            error={!name.trim()}
+            helperText={!name.trim() ? t('scenarios-name-required') : undefined}
+            slotProps={{
+              input: { sx: { fontSize: 13 } },
+              htmlInput: { 'aria-label': t('scenarios-name') },
             }}
-          >
-            {propertiesOpen ? (
-              <ChevronDown size={12} aria-hidden />
-            ) : (
-              <ChevronRight size={12} aria-hidden />
-            )}
-            <SectionTitle>{t('scenarios-properties')}</SectionTitle>
-            {!propertiesOpen && (
-              <Typography
-                noWrap
-                sx={{ fontSize: 12, color: 'text.secondary', ml: 'auto', minWidth: 0 }}
-              >
-                {[
-                  isSelectable
-                    ? t('scenarios-visible-to-visitors')
-                    : t('scenarios-hidden-from-visitors'),
-                  ...(roleKey ? [t(roleKey)] : []),
-                ].join(' · ')}
-              </Typography>
-            )}
-          </ButtonBase>
-          <Collapse in={propertiesOpen} unmountOnExit>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, px: 1.5, pb: 1.5 }}>
-              <PropertyField changed={properties.name !== undefined} stored={scenario.name}>
-                <FieldLabel>{t('scenarios-name')}</FieldLabel>
-                <TextField
-                  value={name}
-                  onChange={(e) => setProperty('name', e.target.value, scenario.name)}
-                  size="small"
-                  fullWidth
-                  disabled={readOnly}
-                  error={!name.trim()}
-                  helperText={!name.trim() ? t('scenarios-name-required') : undefined}
-                  slotProps={{
-                    input: { sx: { fontSize: 13 } },
-                    htmlInput: { 'aria-label': t('scenarios-name') },
-                  }}
-                />
-              </PropertyField>
-              <PropertyField
-                changed={properties.description !== undefined}
-                stored={scenario.description ?? ''}
-              >
-                <FieldLabel>{t('scenarios-description')}</FieldLabel>
-                <TextField
-                  value={description}
-                  onChange={(e) =>
-                    setProperty('description', e.target.value, scenario.description ?? '')
-                  }
-                  size="small"
-                  fullWidth
-                  multiline
-                  minRows={3}
-                  disabled={readOnly}
-                  slotProps={{
-                    input: { sx: { fontSize: 13 } },
-                    htmlInput: { 'aria-label': t('scenarios-description') },
-                  }}
-                />
-              </PropertyField>
-              <PropertyField
-                changed={properties.isSelectable !== undefined}
-                stored={valueText(null, scenario.isSelectable)}
-              >
-                <FormControlLabel
-                  control={
-                    <Switch
-                      size="small"
-                      checked={isSelectable}
-                      disabled={readOnly}
-                      onChange={(e) =>
-                        setProperty('isSelectable', e.target.checked, scenario.isSelectable)
-                      }
-                    />
-                  }
-                  label={t('scenarios-visible-to-visitors')}
-                  slotProps={{ typography: { sx: { fontSize: 13, ml: 0.5 } } }}
-                  sx={{ m: 0 }}
-                />
-              </PropertyField>
-              <Box>
-                <FieldLabel>{t('scenarios-role')}</FieldLabel>
-                <Chip
-                  label={roleKey ? t(roleKey) : t('scenarios-role-none')}
-                  size="small"
-                  variant="outlined"
-                />
-                <Typography variant="body2" sx={{ fontSize: 11, color: 'text.secondary', mt: 0.5 }}>
-                  {t('scenarios-role-fixed-hint')}
-                </Typography>
-              </Box>
-              {/* The default scenario's actions take their own declared state; the backend refuses the flag there. */}
-              {!scenario.isDefault && (
-                <PropertyField
-                  changed={properties.allActionsEnabled !== undefined}
-                  stored={valueText(null, scenario.allActionsEnabled)}
-                >
-                  <FormControlLabel
-                    control={
-                      <Switch
-                        size="small"
-                        checked={allActionsEnabled}
-                        disabled={readOnly}
-                        onChange={(e) =>
-                          setProperty(
-                            'allActionsEnabled',
-                            e.target.checked,
-                            scenario.allActionsEnabled
-                          )
-                        }
-                      />
-                    }
-                    label={t('scenarios-actions-on-by-default')}
-                    slotProps={{ typography: { sx: { fontSize: 13, ml: 0.5 } } }}
-                    sx={{ m: 0 }}
-                  />
-                  <Typography
-                    variant="body2"
-                    sx={{ fontSize: 11, color: 'text.secondary', mt: 0.25 }}
-                  >
-                    {t('scenarios-actions-on-by-default-desc')}
-                  </Typography>
-                </PropertyField>
-              )}
-            </Box>
-          </Collapse>
+          />
+        </PropertyField>
+        <PropertyField
+          changed={properties.description !== undefined}
+          stored={scenario.description ?? ''}
+        >
+          <FieldLabel>{t('scenarios-description')}</FieldLabel>
+          <TextField
+            value={description}
+            onChange={(e) => setProperty('description', e.target.value, scenario.description ?? '')}
+            size="small"
+            fullWidth
+            multiline
+            minRows={3}
+            disabled={readOnly}
+            slotProps={{
+              input: { sx: { fontSize: 13 } },
+              htmlInput: { 'aria-label': t('scenarios-description') },
+            }}
+          />
+        </PropertyField>
+        <PropertyField
+          changed={properties.isSelectable !== undefined}
+          stored={valueText(null, scenario.isSelectable)}
+        >
+          <FormControlLabel
+            control={
+              <Switch
+                size="small"
+                checked={isSelectable}
+                disabled={readOnly}
+                onChange={(e) =>
+                  setProperty('isSelectable', e.target.checked, scenario.isSelectable)
+                }
+              />
+            }
+            label={t('scenarios-visible-to-visitors')}
+            slotProps={{ typography: { sx: { fontSize: 13, ml: 0.5 } } }}
+            sx={{ m: 0 }}
+          />
+        </PropertyField>
+        <Box>
+          <FieldLabel>{t('scenarios-role')}</FieldLabel>
+          <Chip
+            label={roleKey ? t(roleKey) : t('scenarios-role-none')}
+            size="small"
+            variant="outlined"
+          />
+          <Typography variant="body2" sx={{ fontSize: 11, color: 'text.secondary', mt: 0.5 }}>
+            {t('scenarios-role-fixed-hint')}
+          </Typography>
         </Box>
+        {/* The default scenario's actions take their own declared state; the backend refuses the flag there. */}
+        {!scenario.isDefault && (
+          <PropertyField
+            changed={properties.allActionsEnabled !== undefined}
+            stored={valueText(null, scenario.allActionsEnabled)}
+          >
+            <FormControlLabel
+              control={
+                <Switch
+                  size="small"
+                  checked={allActionsEnabled}
+                  disabled={readOnly}
+                  onChange={(e) =>
+                    setProperty('allActionsEnabled', e.target.checked, scenario.allActionsEnabled)
+                  }
+                />
+              }
+              label={t('scenarios-actions-on-by-default')}
+              slotProps={{ typography: { sx: { fontSize: 13, ml: 0.5 } } }}
+              sx={{ m: 0 }}
+            />
+            <Typography variant="body2" sx={{ fontSize: 11, color: 'text.secondary', mt: 0.25 }}>
+              {t('scenarios-actions-on-by-default-desc')}
+            </Typography>
+          </PropertyField>
+        )}
+        {/* Across the full width of the panel, past the body's padding. */}
+        <Divider sx={{ mx: -1.5 }} />
         <ScenarioValuesSection unsaved={unsaved} readOnly={readOnly} onError={setError} />
       </PanelBody>
       {/* Kept in view above the footer, so that Save is at hand wherever the edit was made. */}
       <Box
         sx={{
-          px: 2,
+          px: 1.5,
           py: 1,
           borderTop: '1px solid',
           borderColor: 'divider',
