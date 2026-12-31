@@ -108,6 +108,12 @@ export type NodeStatusEntry = {
 export const nodeStatusVar = makeVar<Record<string, NodeStatusEntry>>({});
 
 /**
+ * id → display name for the model's nodes, kept current by the node graph
+ * editor. Names the nodes of `nodeStatusVar` outside the graph's component tree.
+ */
+export const nodeNamesByIdVar = makeVar<ReadonlyMap<string, string>>(new Map());
+
+/**
  * Merge settled compute-phase status entries in, clearing `pending`. Used by
  * the phase-2 pass once the backend has finished computing.
  */

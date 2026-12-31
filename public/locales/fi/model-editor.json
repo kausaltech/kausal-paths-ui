@@ -569,6 +569,7 @@
   "nodes-port-unit-from-dataset": "{unit} (tietoaineistosta)",
   "nodes-port-unit-hint": "esim. kt/a",
   "nodes-port-unrestricted": "rajoittamaton",
+  "nodes-problem-affects": "Vaikuttaa {count} muuhun solmuun",
   "nodes-problem-no-detail": "Ei lisätietoja saatavilla.",
   "nodes-problem-phase-compute": "Laskenta",
   "nodes-problem-phase-init": "Alustus",

@@ -271,13 +271,13 @@ export function getNodeStyle(kind: string, nodeClass: string, isOutcome: boolean
 
 // Fault-tolerance status, mapped to a visual severity. `OK` (and `undefined`,
 // i.e. not yet known) draw nothing — only problems should pull the eye.
-type StatusSeverity = 'error' | 'warning';
+export type StatusSeverity = 'error' | 'warning';
 const STATUS_COLORS: Record<StatusSeverity, string> = {
   error: '#d32f2f',
   warning: '#ed6c02',
 };
 
-function getStatusSeverity(status: NodeStatus | undefined): StatusSeverity | null {
+export function getStatusSeverity(status: NodeStatus | undefined): StatusSeverity | null {
   if (status === NodeStatus.Failed) return 'error';
   if (status === NodeStatus.Incomplete || status === NodeStatus.Degraded) return 'warning';
   return null;

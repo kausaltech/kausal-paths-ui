@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 import { useApolloClient } from '@apollo/client/react';
 
-import { NodeStatus } from '@/common/__generated__/graphql';
+import { NodeErrorPhase, NodeStatus } from '@/common/__generated__/graphql';
 import { NODE_STATUSES, type NodeStatusEntry, nodeStatusVar, setNodeStatuses } from './queries';
 import { useEditorApolloContext } from './useEditorApolloContext';
 
@@ -23,6 +23,14 @@ function toEntry(node: StatusNode, pending: boolean): NodeStatusEntry {
     failureOrigins: node.editor?.failureOrigins ?? [],
     pending,
   };
+}
+
+/** Whether an entry holds a problem that only the compute pass can find, or clear. */
+function hasComputeProblem(entry: NodeStatusEntry): boolean {
+  return (
+    entry.failureOrigins.length > 0 ||
+    entry.errors.some((error) => error.phase === NodeErrorPhase.Computation)
+  );
 }
 
 /**
@@ -51,11 +59,16 @@ export function useNodeStatuses(nodes: readonly StatusNode[]): void {
     // Reconcile: adopt the fresh init-time status/errors carried by the
     // refetched node (a structural edit may have changed it), but preserve the
     // prior `pending` flag so settled nodes don't flash back to "checking".
-    // New nodes start pending; removed ones are dropped.
+    // A compute problem is kept until phase 2 says otherwise: the fresh status
+    // knows nothing of it, and dropping it would blink the badges and the nav's
+    // list of issues on every edit. New nodes start pending; removed ones are dropped.
     const prev = nodeStatusVar();
     const seeded: Record<string, NodeStatusEntry> = {};
     for (const node of nodes) {
-      seeded[node.id] = toEntry(node, prev[node.id]?.pending ?? true);
+      const known = prev[node.id];
+      const fresh = toEntry(node, known?.pending ?? true);
+      seeded[node.id] =
+        known && fresh.status === NodeStatus.Ok && hasComputeProblem(known) ? known : fresh;
     }
     nodeStatusVar(seeded);
 

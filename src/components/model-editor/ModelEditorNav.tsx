@@ -1,6 +1,6 @@
 'use client';
 
-import { type ComponentType, useEffect, useMemo, useState } from 'react';
+import { type ComponentType, useEffect, useId, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 
@@ -37,7 +37,6 @@ import {
   Compass,
   Database,
   Diagram2,
-  ExclamationTriangleFill,
   Funnel,
   FunnelFill,
   House,
@@ -50,14 +49,14 @@ import {
   type EditorDatasetSearchListQueryVariables,
   type EditorDimensionSearchListQueryVariables,
   type EditorNodeSearchListQueryVariables,
-  NodeStatus,
 } from '@/common/__generated__/graphql';
 import { nodeFiltersOpenVar, nodeFiltersVar } from '@/common/cache';
 import { useInstance } from '@/common/instance';
 import { Link as AppLink } from '@/common/links';
+import { ModelIssuesList, ModelIssuesTrigger, useModelIssues } from './ModelIssues';
 import { useIsDatasetContributor } from './editorAccess';
 import { getModelEditorBase } from './paths';
-import { editorPreviewModeVar, nodeGraphOverridesVar, nodeStatusVar } from './queries';
+import { editorPreviewModeVar, nodeGraphOverridesVar } from './queries';
 import ScenarioDetailsPanel from './scenarios/ScenarioDetailsPanel';
 import ScenarioSelector from './scenarios/ScenarioSelector';
 import { closeScenarioPanel, scenarioPanelVar } from './scenarios/state';
@@ -208,36 +207,6 @@ const SEARCH_PLACEHOLDER_KEY: Record<
 const MAX_RESULTS = 10;
 const ALL_OUTCOMES_VALUE = '__all__';
 
-/**
- * The number of nodes with problems, model-wide, derived from `nodeStatusVar`.
- * Shows nothing when there are none. Problems known before the async compute
- * pass settles are counted right away, so the number can still change.
- */
-function ModelIssuesIndicator() {
-  const t = useTranslations('model-editor');
-  const statuses = useReactiveVar(nodeStatusVar);
-  const problemCount = Object.values(statuses).filter((e) => e.status !== NodeStatus.Ok).length;
-  if (problemCount === 0) return null;
-
-  return (
-    <Box
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 0.5,
-        px: 1,
-        color: 'warning.main',
-        flexShrink: 0,
-      }}
-    >
-      <ExclamationTriangleFill size={14} />
-      <Typography variant="caption" sx={{ fontSize: 11, whiteSpace: 'nowrap' }}>
-        {t('editor-status-problem-count', { count: problemCount })}
-      </Typography>
-    </Box>
-  );
-}
-
 export default function ModelEditorNav() {
   const t = useTranslations('model-editor');
   const pathname = usePathname();
@@ -260,6 +229,13 @@ export default function ModelEditorNav() {
   // The scenario panel opens under the nav on the Nodes view, in place of the search row.
   const scenarioView = useReactiveVar(scenarioPanelVar);
   const scenarioPanelOpen = mode === 'nodes' && scenarioView !== null;
+
+  // One list at a time, so that the nav does not outgrow the screen.
+  const [openList, setOpenList] = useState<'issues' | 'scenarios' | null>(null);
+  const issues = useModelIssues();
+  const issuesListId = useId();
+  const issuesOpen = openList === 'issues';
+  const showIssues = mode === 'nodes' && issues.length > 0;
 
   const filters = useReactiveVar(nodeFiltersVar);
   const filtersOpen = useReactiveVar(nodeFiltersOpenVar);
@@ -362,8 +338,15 @@ export default function ModelEditorNav() {
         <Box sx={{ display: 'flex', alignItems: 'stretch' }}>
           {!isContributor && <PreviewModeToggle />}
           {/* Describes the values computed on the graph, so only on the Nodes view. */}
-          <Box sx={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
-            {mode === 'nodes' && <ModelIssuesIndicator />}
+          <Box sx={{ flex: 1, minWidth: 0, display: 'flex', justifyContent: 'flex-end' }}>
+            {showIssues && (
+              <ModelIssuesTrigger
+                count={issues.length}
+                expanded={issuesOpen}
+                listId={issuesListId}
+                onToggle={() => setOpenList(issuesOpen ? null : 'issues')}
+              />
+            )}
           </Box>
           <Divider orientation="vertical" flexItem />
           <Button
@@ -372,15 +355,24 @@ export default function ModelEditorNav() {
             onClick={(e) => setAnchorEl(e.currentTarget)}
             startIcon={<activeTab.Icon size={16} />}
             endIcon={<ArrowDropDown />}
-            sx={{ textTransform: 'none', px: 1.5, borderRadius: 0 }}
+            sx={{ textTransform: 'none', px: 1.5, borderRadius: 0, flexShrink: 0 }}
           >
             {t(activeTab.labelKey)}
           </Button>
         </Box>
 
+        {showIssues && (
+          <ModelIssuesList issues={issues} expanded={issuesOpen} listId={issuesListId} />
+        )}
+
         {/* The computed values on the graph depend on the active scenario, so
           the selector only appears on the Nodes view. */}
-        {mode === 'nodes' && <ScenarioSelector />}
+        {mode === 'nodes' && (
+          <ScenarioSelector
+            expanded={openList === 'scenarios'}
+            onExpandedChange={(expanded) => setOpenList(expanded ? 'scenarios' : null)}
+          />
+        )}
 
         {mode !== null && !scenarioPanelOpen && (
           <>

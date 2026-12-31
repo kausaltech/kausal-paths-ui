@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useRef } from 'react';
 
 import {
   Box,
@@ -38,7 +38,13 @@ type Scenario = EditorScenarioFieldsFragment;
  * edit button does the same and also opens it in the panel under the nav, which
  * only edits the active scenario. With unsaved changes it is named "Baseline (modified)".
  */
-export default function ScenarioSelector() {
+export default function ScenarioSelector({
+  expanded,
+  onExpandedChange,
+}: {
+  expanded: boolean;
+  onExpandedChange: (expanded: boolean) => void;
+}) {
   const t = useTranslations('model-editor');
   const previewOnly = useIsEditorReadOnly();
   const panelOpen = useReactiveVar(scenarioPanelVar) !== null;
@@ -47,7 +53,6 @@ export default function ScenarioSelector() {
   });
   const { activate } = useUnsavedActions();
   const { leave, busy, element: guard } = useLeaveScenarioGuard(unsaved, !previewOnly);
-  const [expanded, setExpanded] = useState(false);
   const toggleRef = useRef<HTMLDivElement>(null);
   const listId = useId();
   const count = unsaved ? unsavedCount(unsaved) : 0;
@@ -63,7 +68,7 @@ export default function ScenarioSelector() {
   const collapse = () => {
     // The focused row is about to be hidden, which would drop keyboard focus.
     toggleRef.current?.focus();
-    setExpanded(false);
+    onExpandedChange(false);
   };
 
   const choose = (scenario: Scenario, edit: boolean) => {
@@ -106,7 +111,7 @@ export default function ScenarioSelector() {
           dense
           // Not `disabled` while a switch runs: a disabled button would silence the tooltip.
           onClick={() => {
-            if (!busy) setExpanded(!expanded);
+            if (!busy) onExpandedChange(!expanded);
           }}
           aria-expanded={expanded}
           aria-controls={listId}

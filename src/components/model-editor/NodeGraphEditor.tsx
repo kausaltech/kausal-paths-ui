@@ -71,7 +71,12 @@ import {
   convertToElk,
   getNodeBorderColor,
 } from './nodeGraphTransforms';
-import { GET_NODE_GRAPH, type NodeFieldOverrides, nodeGraphOverridesVar } from './queries';
+import {
+  GET_NODE_GRAPH,
+  type NodeFieldOverrides,
+  nodeGraphOverridesVar,
+  nodeNamesByIdVar,
+} from './queries';
 import { closeScenarioPanel, scenarioPanelVar } from './scenarios/state';
 import { useCreateEdge } from './useCreateEdge';
 import { useEditorApolloContext } from './useEditorApolloContext';
@@ -355,10 +360,11 @@ function FlowEditor(props: {
     [props.nodes]
   );
 
-  // Keep the uuid → name lookup current so the constraint-violations notice
-  // can name the nodes a conflict points at (conflicts reference UUIDs only).
+  // Keep the name lookups current: by uuid for the constraint-violations notice
+  // (conflicts reference UUIDs only), by id for the nav's list of issues.
   useEffect(() => {
     nodeNamesByUuidVar(new Map(props.nodes.map((n) => [n.uuid, n.name])));
+    nodeNamesByIdVar(new Map(props.nodes.map((n) => [n.id, n.name])));
   }, [props.nodes]);
 
   // The model's outcome nodes (explicitly flagged in the model, e.g. net
