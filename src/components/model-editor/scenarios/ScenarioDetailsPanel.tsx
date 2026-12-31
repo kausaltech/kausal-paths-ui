@@ -322,7 +322,14 @@ function ExistingScenario({
             {notice.message}
           </Alert>
         )}
-        <SectionTitle>{t('scenarios-properties')}</SectionTitle>
+        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1.5 }}>
+          {roleKey && (
+            <Tooltip title={t('scenarios-role-fixed-hint')} arrow>
+              <Chip label={t(roleKey)} size="small" variant="outlined" />
+            </Tooltip>
+          )}
+          <SectionTitle>{t('scenarios-properties')}</SectionTitle>
+        </Box>
         <PropertyField changed={properties.name !== undefined} stored={scenario.name}>
           <FieldLabel>{t('scenarios-name')}</FieldLabel>
           <TextField
@@ -378,17 +385,6 @@ function ExistingScenario({
             sx={{ m: 0 }}
           />
         </PropertyField>
-        <Box>
-          <FieldLabel>{t('scenarios-role')}</FieldLabel>
-          <Chip
-            label={roleKey ? t(roleKey) : t('scenarios-role-none')}
-            size="small"
-            variant="outlined"
-          />
-          <Typography variant="body2" sx={{ fontSize: 11, color: 'text.secondary', mt: 0.5 }}>
-            {t('scenarios-role-fixed-hint')}
-          </Typography>
-        </Box>
         {/* The default scenario's actions take their own declared state; the backend refuses the flag there. */}
         {VALUE_SOURCE_SHOWN && !scenario.isDefault && (
           <PropertyField

@@ -899,6 +899,14 @@ export default function ScenarioValuesSection({ unsaved: changes, readOnly, onEr
           {t('scenarios-actions-none')}
         </Typography>
       )}
+      {/* The switches show the state of every action there is; only for later ones does the setting need saying. */}
+      {!VALUE_SOURCE_SHOWN && !scenario.isDefault && actions.length > 0 && (
+        <Typography sx={{ fontSize: 11, color: 'text.secondary', mt: -1.5 }}>
+          {scenario.allActionsEnabled
+            ? t('scenarios-new-actions-on')
+            : t('scenarios-new-actions-off')}
+        </Typography>
+      )}
       {VALUE_SOURCE_SHOWN && actions.length > 0 && (
         <Typography sx={{ fontSize: 11, color: 'text.secondary', mt: -1.5 }}>
           {labelHelp.join(' ')}

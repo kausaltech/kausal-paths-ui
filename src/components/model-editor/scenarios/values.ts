@@ -13,7 +13,7 @@ export type ModelValues = {
  * Off for now, so that a scenario reads as setting all its values: rows do not
  * say whether the scenario sets a value or follows its fallback and offer no
  * way back to the fallback, and the setting for the actions a scenario does not
- * name (`allActionsEnabled`) is hidden. The backend still has the fallbacks.
+ * name (`allActionsEnabled`) can be seen but not changed. The backend still has the fallbacks.
  */
 export const VALUE_SOURCE_SHOWN: boolean = false;
 
