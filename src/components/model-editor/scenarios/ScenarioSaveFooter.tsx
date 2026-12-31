@@ -16,6 +16,7 @@ import {
 import { skipToken, useQuery } from '@apollo/client/react';
 import { useTranslations } from 'next-intl';
 
+import { ScenarioKind } from '@/common/__generated__/graphql';
 import { useEditorApolloContext } from '../useEditorApolloContext';
 import { useValueText } from './ScenarioValuesSection';
 import { GET_SCENARIO_VALUES, GET_SESSION_VALUES } from './queries';
@@ -33,6 +34,7 @@ import {
   type Value,
   effectiveValues,
   enabledParameterId,
+  parameterName,
 } from './values';
 
 const buttonSx = { textTransform: 'none' } as const;
@@ -45,14 +47,14 @@ function describeParameters(
 ): Map<string, { label: string; param: Parameter | null }> {
   const known = new Map<string, { label: string; param: Parameter | null }>();
   for (const param of model.parameters) {
-    known.set(param.id, { label: param.label ?? param.id, param });
+    known.set(param.id, { label: parameterName(param), param });
   }
   for (const action of model.actions) {
     known.set(enabledParameterId(action), { label: action.name, param: null });
     for (const param of action.parameters) {
       if (param.nodeRelativeId === ENABLED) continue;
       known.set(param.id, {
-        label: `${action.name}: ${param.label ?? param.nodeRelativeId ?? param.id}`,
+        label: `${action.name}: ${parameterName(param)}`,
         param,
       });
     }
@@ -84,6 +86,7 @@ function SaveChangesDialog({
   const { scenario, draft } = unsaved;
   const sessionIds = sessionOnlyIds(unsaved);
   const hasValues = sessionIds.length > 0 || Object.keys(draft.values).length > 0;
+  const changesResults = hasValues || draft.properties.allActionsEnabled !== undefined;
   // Uncached for the reason given at the queries.
   const stored = useQuery(
     GET_SCENARIO_VALUES,
@@ -152,11 +155,19 @@ function SaveChangesDialog({
 
   return (
     <Dialog open={open} onClose={saving ? undefined : onCancel} maxWidth="xs" fullWidth>
-      <DialogTitle>{t('scenarios-session-save-title', { name: scenario.name })}</DialogTitle>
+      <DialogTitle sx={{ fontSize: 14 }}>
+        {t('scenarios-session-save-title', { name: scenario.name })}
+      </DialogTitle>
       <DialogContent>
-        <DialogContentText sx={{ fontSize: 14 }}>
+        <DialogContentText sx={{ fontSize: 13 }}>
           {t('scenarios-session-save-body')}
         </DialogContentText>
+        {/* Only for changes that reach the numbers, not for a new name or description. */}
+        {scenario.kind === ScenarioKind.Baseline && changesResults && (
+          <Alert severity="warning" sx={{ mt: 2 }}>
+            {t('scenarios-session-save-baseline')}
+          </Alert>
+        )}
         {failed && (
           <Alert severity="error" sx={{ mt: 2 }}>
             {t('scenarios-values-failed-to-load')}
@@ -180,16 +191,25 @@ function SaveChangesDialog({
                   py: 0.5,
                   borderBottom: '1px solid',
                   borderColor: 'divider',
-                  fontSize: 13,
                 }}
               >
-                <span>{change.label}</span>
-                <Box
+                <Typography component="span" sx={{ flex: 1, minWidth: 0, fontSize: 13 }}>
+                  {change.label}
+                </Typography>
+                {/* Keeps a short value on one line; a long one wraps at half the width. */}
+                <Typography
                   component="span"
-                  sx={{ fontWeight: 600, textAlign: 'right', overflowWrap: 'anywhere' }}
+                  sx={{
+                    flexShrink: 0,
+                    maxWidth: '50%',
+                    fontSize: 13,
+                    fontWeight: 600,
+                    textAlign: 'right',
+                    overflowWrap: 'break-word',
+                  }}
                 >
                   {change.text}
-                </Box>
+                </Typography>
               </Box>
             ))}
           </Box>

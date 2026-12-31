@@ -22,6 +22,7 @@ import {
   type Theme,
   ToggleButton,
   ToggleButtonGroup,
+  Tooltip,
   Typography,
   alpha,
 } from '@mui/material';
@@ -228,6 +229,11 @@ function DeleteScenarioDialog({
       <DialogTitle>{t('scenarios-delete-title')}</DialogTitle>
       <DialogContent>
         <DialogContentText>{t('scenarios-delete-body', { name: scenario.name })}</DialogContentText>
+        {scenario.kind === ScenarioKind.Baseline && (
+          <Alert severity="warning" sx={{ mt: 2 }}>
+            {t('scenarios-delete-baseline')}
+          </Alert>
+        )}
         {refusal && (
           <Alert severity="error" sx={{ mt: 2, whiteSpace: 'pre-line' }}>
             {refusal}
@@ -278,6 +284,9 @@ function ExistingScenario({
   const count = unsavedCount(unsaved);
   const valueText = useValueText();
   const roleKey = roleLabelKey(scenario.kind);
+  // The backend refuses to delete the default scenario. It also refuses one that
+  // something refers to, a baseline in particular, but only says so when asked.
+  const undeletableReason = scenario.isDefault ? t('scenarios-delete-default-disabled') : null;
 
   const { properties } = draft;
   const name = properties.name ?? scenario.name;
@@ -411,17 +420,21 @@ function ExistingScenario({
         <ScenarioValuesSection unsaved={unsaved} readOnly={readOnly} onError={setError} />
       </PanelBody>
       <ScenarioSaveFooter unsaved={unsaved} readOnly={readOnly}>
-        {!scenario.isDefault && (
-          <Button
-            variant="outlined"
-            size="small"
-            color="error"
-            onClick={() => setDeleteOpen(true)}
-            sx={{ ...buttonSx, ml: 'auto' }}
-          >
-            {t('common-delete')}
-          </Button>
-        )}
+        <Tooltip title={undeletableReason} arrow>
+          {/* The span takes the hover, which a disabled button does not. */}
+          <Box component="span" sx={{ ml: 'auto' }}>
+            <Button
+              variant="outlined"
+              size="small"
+              color="error"
+              disabled={undeletableReason !== null}
+              onClick={() => setDeleteOpen(true)}
+              sx={buttonSx}
+            >
+              {t('common-delete')}
+            </Button>
+          </Box>
+        </Tooltip>
       </ScenarioSaveFooter>
       <DeleteScenarioDialog
         scenario={scenario}

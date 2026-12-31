@@ -24,6 +24,15 @@ export function enabledParameterId(action: { id: string }): string {
   return `${action.id}.${ENABLED}`;
 }
 
+/**
+ * What to call a parameter: its label, or else its description, as on the
+ * public site. Many of the backend's own parameters have no label. The id is
+ * the last resort.
+ */
+export function parameterName(param: Parameter): string {
+  return param.label || param.description || (param.nodeRelativeId ?? param.id);
+}
+
 export function parameterValue(param: Parameter): Value | null {
   switch (param.__typename) {
     case 'BoolParameterType':

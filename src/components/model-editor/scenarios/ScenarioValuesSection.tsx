@@ -44,6 +44,7 @@ import {
   effectiveValues,
   enabledParameterId,
   parameterDefault,
+  parameterName,
   parameterValue,
   sameValue,
   withValue,
@@ -390,7 +391,7 @@ function ParameterRow({
   const isUnsaved = entry !== undefined;
   const shown = entry && !entry.reset ? withValue(param, entry.value) : param;
   const disabled = readOnly || frameworkOwned || busy || entry?.reset === true;
-  const label = param.label ?? param.nodeRelativeId ?? param.id;
+  const label = parameterName(param);
   const set = (next: Value) => commit(param.id, { value: next }, param.isCustomizable);
   const modelValue = modelValueKnown ? parameterDefault(param) : null;
 
@@ -475,7 +476,10 @@ function ParameterRow({
       }}
     >
       <Box sx={{ minWidth: 0, gridArea: stacked ? 'name' : undefined }}>
-        <Typography sx={{ fontSize: 12 }} title={param.description ?? undefined}>
+        <Typography
+          sx={{ fontSize: 12 }}
+          title={param.label ? (param.description ?? undefined) : undefined}
+        >
           {label}
         </Typography>
         {entry && (
