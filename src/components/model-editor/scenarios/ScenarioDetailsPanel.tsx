@@ -434,7 +434,6 @@ function ExistingScenario({
 }
 
 const NO_ROLE = 'none';
-const EMPTY_SOURCE = '';
 /** "Start from" value for a scenario together with its unsaved changes. */
 const UNSAVED_SOURCE = 'unsaved';
 
@@ -462,8 +461,11 @@ function NewScenario({
   const [description, setDescription] = useState('');
   const [isSelectable, setIsSelectable] = useState(true);
   const [role, setRole] = useState<CreatableRole | typeof NO_ROLE>(NO_ROLE);
-  const { saveAsNew, activate, discardAndActivate } = useUnsavedActions();
-  const [copyFrom, setCopyFrom] = useState(source ? UNSAVED_SOURCE : EMPTY_SOURCE);
+  const { saveAsNew, createFromDefault, activate, discardAndActivate } = useUnsavedActions();
+  const defaultScenario = scenarios.find((scenario) => scenario.isDefault) ?? null;
+  const [chosenSource, setChosenSource] = useState<string | null>(null);
+  // Empty only while the scenarios are not known; nothing can be created then.
+  const copyFrom = source ? UNSAVED_SOURCE : (chosenSource ?? defaultScenario?.uuid ?? '');
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -471,9 +473,10 @@ function NewScenario({
   const takenRoles = new Set(scenarios.map((scenario) => scenario.kind));
   const anyRoleTaken = CREATABLE_ROLES.some((kind) => takenRoles.has(kind));
   const trimmedName = name.trim();
+  const canCreate = trimmedName !== '' && copyFrom !== '' && !creating;
 
   const create = () => {
-    if (!trimmedName || creating) return;
+    if (!canCreate) return;
     setCreating(true);
     setError(null);
     const input = {
@@ -494,10 +497,10 @@ function NewScenario({
           }
           await discardAndActivate(source, id);
         })
-      : createScenario({
-          ...input,
-          copyFrom: copyFrom === EMPTY_SOURCE ? undefined : copyFrom,
-        }).then(({ id }) => activate(id));
+      : (copyFrom === defaultScenario?.uuid
+          ? createFromDefault(input, defaultScenario)
+          : createScenario({ ...input, copyFrom })
+        ).then(({ id }) => activate(id));
     created
       .then(() => showScenarioPanel(ACTIVE_SCENARIO))
       .catch((err: unknown) => {
@@ -608,16 +611,17 @@ function NewScenario({
           <FieldLabel>{t('scenarios-start-from')}</FieldLabel>
           <Select
             value={copyFrom}
-            displayEmpty
             // "Save as…" is about this scenario and its changes.
             disabled={source !== null}
-            onChange={(e) => setCopyFrom(e.target.value)}
+            onChange={(e) => setChosenSource(e.target.value)}
             inputProps={{ 'aria-label': t('scenarios-start-from') }}
             sx={{ fontSize: 13 }}
           >
-            <MenuItem value={EMPTY_SOURCE} sx={{ fontSize: 13 }}>
-              {t('scenarios-start-from-empty')}
-            </MenuItem>
+            {defaultScenario && (
+              <MenuItem value={defaultScenario.uuid} sx={{ fontSize: 13 }}>
+                {t('scenarios-role-default')}
+              </MenuItem>
+            )}
             {source && (
               <MenuItem value={UNSAVED_SOURCE} sx={{ fontSize: 13 }}>
                 {t(
@@ -628,11 +632,13 @@ function NewScenario({
                 )}
               </MenuItem>
             )}
-            {scenarios.map((scenario) => (
-              <MenuItem key={scenario.uuid} value={scenario.uuid} sx={{ fontSize: 13 }}>
-                {t('scenarios-start-from-copy', { name: scenario.name })}
-              </MenuItem>
-            ))}
+            {scenarios
+              .filter((scenario) => scenario !== defaultScenario)
+              .map((scenario) => (
+                <MenuItem key={scenario.uuid} value={scenario.uuid} sx={{ fontSize: 13 }}>
+                  {t('scenarios-start-from-copy', { name: scenario.name })}
+                </MenuItem>
+              ))}
           </Select>
           <FormHelperText sx={{ mx: 0 }}>{t('scenarios-start-from-hint')}</FormHelperText>
         </FormControl>
@@ -645,7 +651,7 @@ function NewScenario({
           variant="contained"
           size="small"
           onClick={create}
-          disabled={!trimmedName || creating}
+          disabled={!canCreate}
           sx={buttonSx}
         >
           {creating ? t('common-creating') : t('common-create')}

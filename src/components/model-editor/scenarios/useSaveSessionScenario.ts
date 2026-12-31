@@ -290,6 +290,36 @@ export function useUnsavedActions() {
       return { uuid: created.uuid, id: created.id, notStored };
     },
 
+    /**
+     * Create a scenario that starts as a copy of the default scenario.
+     *
+     * The copy names the actions whose state differs from `allActionsEnabled`,
+     * so the flag does not change what it computes. It matters later: the
+     * backend drops an action's value that equals the model's own, and the
+     * action then takes the flag's state. With the flag on the side most actions
+     * are on in the default scenario, that is the right state for most of them.
+     */
+    async createFromDefault(
+      this: void,
+      input: Omit<CreateScenarioInput, 'copyFrom' | 'allActionsEnabled'>,
+      defaultScenario: Scenario
+    ): Promise<{ uuid: string; id: string }> {
+      const current = await client.query({
+        query: GET_SCENARIO_VALUES,
+        variables: { scenario: defaultScenario.id },
+        context: editorContext,
+        fetchPolicy: 'no-cache',
+      });
+      if (!current.data) throw new Error('Could not read the values of the default scenario');
+      const { actions } = current.data.instance.model;
+      const enabledCount = actions.filter((action) => action.isEnabled).length;
+      return createScenario({
+        ...input,
+        copyFrom: defaultScenario.uuid,
+        allActionsEnabled: enabledCount * 2 > actions.length,
+      });
+    },
+
     /** Store one unsaved value change. `stored` is false when the scenario does not compute with it. */
     async saveOne(
       this: void,
