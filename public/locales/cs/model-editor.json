@@ -1,5 +1,4 @@
 {
-  "editor-status-checking": "Kontroluje se model…",
   "editor-status-problem-count": "{count, plural, one {# problém} few {# problémy} other {# problémů}}",
   "nodes-problem-no-detail": "Nejsou k dispozici žádné další podrobnosti.",
   "nodes-problem-phase-compute": "Výpočet",

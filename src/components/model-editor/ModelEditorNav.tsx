@@ -8,7 +8,6 @@ import { ArrowDropDown } from '@mui/icons-material';
 import {
   Box,
   Button,
-  CircularProgress,
   Divider,
   FormControl,
   IconButton,
@@ -35,7 +34,6 @@ import { useTranslations } from 'next-intl';
 import {
   BoxArrowUpRight,
   Box as BoxIcon,
-  CheckCircleFill,
   Compass,
   Database,
   Diagram2,
@@ -45,12 +43,10 @@ import {
   House,
   People,
   Search,
-  Signpost2,
   XLg,
 } from 'react-bootstrap-icons';
 
 import {
-  type EditorActiveScenarioQueryVariables,
   type EditorDatasetSearchListQueryVariables,
   type EditorDimensionSearchListQueryVariables,
   type EditorNodeSearchListQueryVariables,
@@ -62,6 +58,9 @@ import { Link as AppLink } from '@/common/links';
 import { useIsDatasetContributor } from './editorAccess';
 import { getModelEditorBase } from './paths';
 import { editorPreviewModeVar, nodeGraphOverridesVar, nodeStatusVar } from './queries';
+import ScenarioDetailsPanel from './scenarios/ScenarioDetailsPanel';
+import ScenarioSelector from './scenarios/ScenarioSelector';
+import { closeScenarioPanel, scenarioPanelVar } from './scenarios/state';
 import { useEditorPublishState } from './useEditorPublishState';
 
 const GET_NODE_SEARCH_LIST: TypedDocumentNode<
@@ -102,22 +101,6 @@ const GET_DATASET_SEARCH_LIST: TypedDocumentNode<
     }
   }
 `;
-
-const GET_ACTIVE_SCENARIO: TypedDocumentNode<
-  ActiveScenarioQuery,
-  EditorActiveScenarioQueryVariables
-> = gql`
-  query EditorActiveScenario {
-    activeScenario {
-      id
-      name
-    }
-  }
-`;
-
-type ActiveScenarioQuery = {
-  activeScenario: { id: string; name: string } | null;
-};
 
 const GET_DIMENSION_SEARCH_LIST: TypedDocumentNode<
   DimensionSearchListQuery,
@@ -226,86 +209,32 @@ const MAX_RESULTS = 10;
 const ALL_OUTCOMES_VALUE = '__all__';
 
 /**
- * Model-wide fault-tolerance status, derived from `nodeStatusVar`. Shows a
- * spinner while the async compute pass is in flight, then a problem count (or
- * an all-clear tick once a clean compute has settled). Stays silent until the
- * first status arrives so it doesn't flash on load.
+ * The number of nodes with problems, model-wide, derived from `nodeStatusVar`.
+ * Shows nothing when there are none. Problems known before the async compute
+ * pass settles are counted right away, so the number can still change.
  */
-/**
- * Name of the scenario the editor's computations currently run under. The
- * scenario is session-level state shared with the public UI (selections and
- * action toggles there change it), so without this indicator the editor's
- * numbers can silently reflect a scenario picked elsewhere.
- */
-function ActiveScenarioIndicator() {
-  const t = useTranslations('model-editor');
-  const { data } = useQuery(GET_ACTIVE_SCENARIO, {
-    fetchPolicy: 'cache-and-network',
-  });
-  const scenario = data?.activeScenario ?? null;
-  if (!scenario) return null;
-
-  return (
-    <Tooltip title={t('editor-active-scenario')} arrow>
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 0.5,
-          color: 'text.secondary',
-          minWidth: 0,
-        }}
-        aria-label={t('editor-active-scenario')}
-      >
-        <Signpost2 size={12} style={{ flexShrink: 0 }} />
-        <Typography variant="caption" noWrap sx={{ fontSize: 11 }}>
-          {scenario.name}
-        </Typography>
-      </Box>
-    </Tooltip>
-  );
-}
-
-function ModelStatusIndicator() {
+function ModelIssuesIndicator() {
   const t = useTranslations('model-editor');
   const statuses = useReactiveVar(nodeStatusVar);
-  const entries = Object.values(statuses);
-  if (entries.length === 0) return null;
-
-  const pending = entries.some((e) => e.pending);
-  const problemCount = entries.filter((e) => e.status !== NodeStatus.Ok).length;
-
-  let icon: React.ReactNode;
-  let label: string;
-  let color: string;
-  if (pending) {
-    icon = <CircularProgress size={14} thickness={5} color="inherit" />;
-    label = t('editor-status-checking');
-    color = 'text.secondary';
-  } else if (problemCount > 0) {
-    icon = <ExclamationTriangleFill size={14} />;
-    label = t('editor-status-problem-count', { count: problemCount });
-    color = 'warning.main';
-  } else {
-    icon = <CheckCircleFill size={14} />;
-    label = '';
-    color = 'success.main';
-  }
+  const problemCount = Object.values(statuses).filter((e) => e.status !== NodeStatus.Ok).length;
+  if (problemCount === 0) return null;
 
   return (
-    <Tooltip title={label} arrow>
-      <Box
-        sx={{ display: 'flex', alignItems: 'center', gap: 0.5, px: 1, color, flexShrink: 0 }}
-        aria-label={label}
-      >
-        {icon}
-        {label && (
-          <Typography variant="caption" sx={{ fontSize: 11, whiteSpace: 'nowrap' }}>
-            {label}
-          </Typography>
-        )}
-      </Box>
-    </Tooltip>
+    <Box
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 0.5,
+        px: 1,
+        color: 'warning.main',
+        flexShrink: 0,
+      }}
+    >
+      <ExclamationTriangleFill size={14} />
+      <Typography variant="caption" sx={{ fontSize: 11, whiteSpace: 'nowrap' }}>
+        {t('editor-status-problem-count', { count: problemCount })}
+      </Typography>
+    </Box>
   );
 }
 
@@ -327,6 +256,10 @@ export default function ModelEditorNav() {
   const homeHref = isContributor ? `${base}/datasets` : base;
   const activeTab = tabs.find((t) => t.matches(pathname)) ?? tabs[0];
   const mode = getSearchMode(pathname);
+
+  // The scenario panel opens under the nav on the Nodes view, in place of the search row.
+  const scenarioView = useReactiveVar(scenarioPanelVar);
+  const scenarioPanelOpen = mode === 'nodes' && scenarioView !== null;
 
   const filters = useReactiveVar(nodeFiltersVar);
   const filtersOpen = useReactiveVar(nodeFiltersOpenVar);
@@ -380,229 +313,255 @@ export default function ModelEditorNav() {
   };
 
   return (
-    <Paper
+    <Box
       sx={{
         position: 'absolute',
         top: { xs: 8, sm: 12 },
         left: { xs: 8, sm: 12 },
         zIndex: (theme) => theme.zIndex.appBar,
-        borderRadius: 1,
         // On small screens the nav spans the full viewport width with an even,
         // tighter margin; from `sm` up it keeps its fixed desktop width.
         width: { xs: 'calc(100% - 16px)', sm: 360 },
-        boxShadow: (theme) => theme.shadows[3],
+        // The column holds the nav and, under it, the scenario panel, which
+        // takes what height is left and scrolls inside.
+        maxHeight: { xs: 'calc(100% - 16px)', sm: 'calc(100% - 24px)' },
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 1,
+        // Only the two cards take pointer events, not the gap between them.
+        pointerEvents: 'none',
       }}
     >
-      <MuiLink
-        component={Link}
-        href={homeHref}
-        underline="none"
-        color="inherit"
+      <Paper
         sx={{
-          display: 'block',
-          px: 1.5,
-          py: 0.75,
-          fontWeight: 600,
-          fontSize: (theme) => theme.typography.subtitle2.fontSize,
-          '&:hover': { color: 'primary.main' },
+          flexShrink: 0,
+          pointerEvents: 'auto',
+          borderRadius: 1,
+          boxShadow: (theme) => theme.shadows[3],
         }}
       >
-        {siteTitle ?? instance.name}
-      </MuiLink>
-
-      <Divider />
-
-      <Box sx={{ display: 'flex', alignItems: 'stretch' }}>
-        {!isContributor && <PreviewModeToggle />}
-        <Divider orientation="vertical" flexItem sx={{ ml: 'auto' }} />
-        <Button
-          size="small"
+        <MuiLink
+          component={Link}
+          href={homeHref}
+          underline="none"
           color="inherit"
-          onClick={(e) => setAnchorEl(e.currentTarget)}
-          startIcon={<activeTab.Icon size={16} />}
-          endIcon={<ArrowDropDown />}
-          sx={{ textTransform: 'none', px: 1.5, borderRadius: 0 }}
+          sx={{
+            display: 'block',
+            px: 1.5,
+            py: 0.75,
+            fontWeight: 600,
+            fontSize: (theme) => theme.typography.subtitle2.fontSize,
+            '&:hover': { color: 'primary.main' },
+          }}
         >
-          {t(activeTab.labelKey)}
-        </Button>
-      </Box>
+          {siteTitle ?? instance.name}
+        </MuiLink>
 
-      {/* Computation context for the node graph: the active scenario and the
-          model-wide fault status. Both describe the computed values shown on
-          the graph, so the row only appears on the Nodes view. */}
-      {mode === 'nodes' && (
-        <>
-          <Divider />
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, pl: 1.5, py: 0.5 }}>
-            <ActiveScenarioIndicator />
-            <Box sx={{ ml: 'auto', flexShrink: 0 }}>
-              <ModelStatusIndicator />
-            </Box>
+        <Divider />
+
+        <Box sx={{ display: 'flex', alignItems: 'stretch' }}>
+          {!isContributor && <PreviewModeToggle />}
+          {/* Describes the values computed on the graph, so only on the Nodes view. */}
+          <Box sx={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
+            {mode === 'nodes' && <ModelIssuesIndicator />}
           </Box>
-        </>
-      )}
-
-      {mode !== null && (
-        <>
-          <Divider />
-
-          <Box
-            data-editor-ui-target="node-search"
-            sx={{ p: 1, display: 'flex', alignItems: 'center', gap: 0.5 }}
+          <Divider orientation="vertical" flexItem />
+          <Button
+            size="small"
+            color="inherit"
+            onClick={(e) => setAnchorEl(e.currentTarget)}
+            startIcon={<activeTab.Icon size={16} />}
+            endIcon={<ArrowDropDown />}
+            sx={{ textTransform: 'none', px: 1.5, borderRadius: 0 }}
           >
-            <TextField
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t(SEARCH_PLACEHOLDER_KEY[mode])}
-              size="small"
-              sx={{ flex: 1 }}
-              slotProps={{
-                input: {
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <Search size={14} />
-                    </InputAdornment>
-                  ),
-                  endAdornment: query ? (
-                    <InputAdornment position="end">
-                      <IconButton
-                        size="small"
-                        onClick={() => setQuery('')}
-                        aria-label={t('nodes-clear-search')}
-                        edge="end"
-                      >
-                        <XLg size={12} />
-                      </IconButton>
-                    </InputAdornment>
-                  ) : undefined,
-                },
-              }}
-            />
-            {showFilterToggle && (
-              <Tooltip
-                title={
-                  filtersAvailable
-                    ? filtersOpen
-                      ? t('editor-hide-filters')
-                      : t('editor-show-filters')
-                    : t('editor-no-filters-available')
-                }
-              >
-                <span>
-                  <IconButton
-                    size="small"
-                    onClick={() => nodeFiltersOpenVar(!filtersOpen)}
-                    disabled={!filtersAvailable}
-                    color={hasActiveFilters ? 'primary' : 'default'}
-                  >
-                    {hasActiveFilters ? <FunnelFill size={14} /> : <Funnel size={14} />}
-                  </IconButton>
-                </span>
-              </Tooltip>
-            )}
-          </Box>
+            {t(activeTab.labelKey)}
+          </Button>
+        </Box>
 
-          {showFilters && (
-            <>
-              <Divider />
-              <Box sx={{ p: 1 }}>
-                <FormControl size="small" fullWidth>
-                  <InputLabel id="outcome-filter-label">{t('editor-outcome-node')}</InputLabel>
-                  <Select
-                    labelId="outcome-filter-label"
-                    label={t('editor-outcome-node')}
-                    value={filters.outcomeId ?? ALL_OUTCOMES_VALUE}
-                    onChange={(e) =>
-                      nodeFiltersVar({
-                        ...filters,
-                        outcomeId: e.target.value === ALL_OUTCOMES_VALUE ? null : e.target.value,
-                      })
-                    }
-                  >
-                    <MenuItem value={ALL_OUTCOMES_VALUE}>{t('editor-outcome-all')}</MenuItem>
-                    {outcomeNodes.map((n) => (
-                      <MenuItem key={n.id} value={n.id}>
-                        {n.name}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              </Box>
-            </>
-          )}
+        {/* The computed values on the graph depend on the active scenario, so
+          the selector only appears on the Nodes view. */}
+        {mode === 'nodes' && <ScenarioSelector />}
 
-          {query.trim().length > 0 && (
-            <>
-              <Divider />
-              {results.length > 0 ? (
-                <List dense sx={{ maxHeight: 320, overflow: 'auto', py: 0 }}>
-                  {results.map((n) => (
-                    <ListItemButton key={n.id} onClick={() => handleSelect(n)}>
-                      <ListItemText
-                        primary={n.name}
-                        slotProps={{
-                          primary: { noWrap: true },
-                        }}
-                      />
-                    </ListItemButton>
-                  ))}
-                </List>
-              ) : (
-                <Box sx={{ px: 2, py: 1.5 }}>
-                  <Typography
-                    variant="body2"
-                    sx={{
-                      color: 'text.secondary',
-                    }}
-                  >
-                    {t('common-no-matches')}
-                  </Typography>
-                </Box>
+        {mode !== null && !scenarioPanelOpen && (
+          <>
+            <Divider />
+
+            <Box
+              data-editor-ui-target="node-search"
+              sx={{ p: 1, display: 'flex', alignItems: 'center', gap: 0.5 }}
+            >
+              <TextField
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t(SEARCH_PLACEHOLDER_KEY[mode])}
+                size="small"
+                sx={{ flex: 1 }}
+                slotProps={{
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <Search size={14} />
+                      </InputAdornment>
+                    ),
+                    endAdornment: query ? (
+                      <InputAdornment position="end">
+                        <IconButton
+                          size="small"
+                          onClick={() => setQuery('')}
+                          aria-label={t('nodes-clear-search')}
+                          edge="end"
+                        >
+                          <XLg size={12} />
+                        </IconButton>
+                      </InputAdornment>
+                    ) : undefined,
+                  },
+                }}
+              />
+              {showFilterToggle && (
+                <Tooltip
+                  title={
+                    filtersAvailable
+                      ? filtersOpen
+                        ? t('editor-hide-filters')
+                        : t('editor-show-filters')
+                      : t('editor-no-filters-available')
+                  }
+                >
+                  <span>
+                    <IconButton
+                      size="small"
+                      onClick={() => nodeFiltersOpenVar(!filtersOpen)}
+                      disabled={!filtersAvailable}
+                      color={hasActiveFilters ? 'primary' : 'default'}
+                    >
+                      {hasActiveFilters ? <FunnelFill size={14} /> : <Funnel size={14} />}
+                    </IconButton>
+                  </span>
+                </Tooltip>
               )}
-            </>
-          )}
-        </>
-      )}
+            </Box>
 
-      <Menu
-        anchorEl={anchorEl}
-        open={anchorEl !== null}
-        onClose={() => setAnchorEl(null)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'left' }}
-        slotProps={{ list: { dense: true } }}
-      >
-        {tabs.map((tab) => (
+            {showFilters && (
+              <>
+                <Divider />
+                <Box sx={{ p: 1 }}>
+                  <FormControl size="small" fullWidth>
+                    <InputLabel id="outcome-filter-label">{t('editor-outcome-node')}</InputLabel>
+                    <Select
+                      labelId="outcome-filter-label"
+                      label={t('editor-outcome-node')}
+                      value={filters.outcomeId ?? ALL_OUTCOMES_VALUE}
+                      onChange={(e) =>
+                        nodeFiltersVar({
+                          ...filters,
+                          outcomeId: e.target.value === ALL_OUTCOMES_VALUE ? null : e.target.value,
+                        })
+                      }
+                    >
+                      <MenuItem value={ALL_OUTCOMES_VALUE}>{t('editor-outcome-all')}</MenuItem>
+                      {outcomeNodes.map((n) => (
+                        <MenuItem key={n.id} value={n.id}>
+                          {n.name}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                </Box>
+              </>
+            )}
+
+            {query.trim().length > 0 && (
+              <>
+                <Divider />
+                {results.length > 0 ? (
+                  <List dense sx={{ maxHeight: 320, overflow: 'auto', py: 0 }}>
+                    {results.map((n) => (
+                      <ListItemButton key={n.id} onClick={() => handleSelect(n)}>
+                        <ListItemText
+                          primary={n.name}
+                          slotProps={{
+                            primary: { noWrap: true },
+                          }}
+                        />
+                      </ListItemButton>
+                    ))}
+                  </List>
+                ) : (
+                  <Box sx={{ px: 2, py: 1.5 }}>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: 'text.secondary',
+                      }}
+                    >
+                      {t('common-no-matches')}
+                    </Typography>
+                  </Box>
+                )}
+              </>
+            )}
+          </>
+        )}
+
+        <Menu
+          anchorEl={anchorEl}
+          open={anchorEl !== null}
+          onClose={() => setAnchorEl(null)}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+          transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+          slotProps={{ list: { dense: true } }}
+        >
+          {tabs.map((tab) => (
+            <MenuItem
+              key={tab.labelKey}
+              selected={tab === activeTab}
+              onClick={() => {
+                setAnchorEl(null);
+                if (tab !== activeTab) router.push(base + tab.href);
+              }}
+            >
+              <ListItemIcon>
+                <tab.Icon size={16} />
+              </ListItemIcon>
+              <ListItemText>{t(tab.labelKey)}</ListItemText>
+            </MenuItem>
+          ))}
+          <Divider />
           <MenuItem
-            key={tab.labelKey}
-            selected={tab === activeTab}
-            onClick={() => {
-              setAnchorEl(null);
-              if (tab !== activeTab) router.push(base + tab.href);
-            }}
+            component={AppLink}
+            href="/"
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => setAnchorEl(null)}
           >
             <ListItemIcon>
-              <tab.Icon size={16} />
+              <Compass size={16} />
             </ListItemIcon>
-            <ListItemText>{t(tab.labelKey)}</ListItemText>
+            <ListItemText>{t('common-explore')}</ListItemText>
+            <BoxArrowUpRight size={12} style={{ marginLeft: 12, opacity: 0.6 }} />
           </MenuItem>
-        ))}
-        <Divider />
-        <MenuItem
-          component={AppLink}
-          href="/"
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() => setAnchorEl(null)}
+        </Menu>
+      </Paper>
+      {scenarioPanelOpen && (
+        <Paper
+          component="section"
+          aria-labelledby="scenario-details-title"
+          sx={{
+            flex: '0 1 auto',
+            minHeight: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+            pointerEvents: 'auto',
+            borderRadius: 1,
+            boxShadow: (theme) => theme.shadows[3],
+          }}
         >
-          <ListItemIcon>
-            <Compass size={16} />
-          </ListItemIcon>
-          <ListItemText>{t('common-explore')}</ListItemText>
-          <BoxArrowUpRight size={12} style={{ marginLeft: 12, opacity: 0.6 }} />
-        </MenuItem>
-      </Menu>
-    </Paper>
+          <ScenarioDetailsPanel view={scenarioView} onClose={closeScenarioPanel} />
+        </Paper>
+      )}
+    </Box>
   );
 }
 

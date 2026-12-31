@@ -1,5 +1,4 @@
 {
-  "editor-status-checking": "Kontrollerer model…",
   "editor-status-problem-count": "{count, plural, one {# problem} other {# problemer}}",
   "nodes-problem-no-detail": "Ingen yderligere detaljer tilgængelige.",
   "nodes-problem-phase-compute": "Beregning",

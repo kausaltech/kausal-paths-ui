@@ -1,5 +1,4 @@
 {
-  "editor-status-checking": "Έλεγχος μοντέλου…",
   "editor-status-problem-count": "{count, plural, one {# πρόβλημα} other {# προβλήματα}}",
   "nodes-problem-no-detail": "Δεν υπάρχουν περαιτέρω λεπτομέρειες.",
   "nodes-problem-phase-compute": "Υπολογισμός",

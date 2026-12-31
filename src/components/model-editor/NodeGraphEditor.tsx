@@ -8,6 +8,8 @@ import {
   CircularProgress,
   Drawer,
   Snackbar,
+  type SxProps,
+  type Theme,
   useMediaQuery,
 } from '@mui/material';
 
@@ -70,6 +72,7 @@ import {
   getNodeBorderColor,
 } from './nodeGraphTransforms';
 import { GET_NODE_GRAPH, type NodeFieldOverrides, nodeGraphOverridesVar } from './queries';
+import { closeScenarioPanel, scenarioPanelVar } from './scenarios/state';
 import { useCreateEdge } from './useCreateEdge';
 import { useEditorApolloContext } from './useEditorApolloContext';
 import { useEditorPublishState } from './useEditorPublishState';
@@ -88,6 +91,28 @@ const DRAWER_WIDTH = 360;
 const OVERLAY_DRAWER_WIDTH = 600;
 const PANEL_PEEK_WIDTH = 48;
 const NODE_POINTER_THRESHOLD = 4;
+
+/**
+ * Paper styling of the node details side panel. While an
+ * overlay drawer is open on top of it, the panel slides left so that a strip
+ * of it stays visible beside the overlay; clicking the strip closes the overlay.
+ */
+function basePanelPaperSx(overlayOpen: boolean): SxProps<Theme> {
+  return {
+    width: DRAWER_WIDTH,
+    maxWidth: 'none',
+    boxShadow: 10,
+    cursor: overlayOpen ? 'pointer' : 'default',
+    transform: overlayOpen
+      ? `translateX(-${OVERLAY_DRAWER_WIDTH - DRAWER_WIDTH + PANEL_PEEK_WIDTH}px) !important`
+      : undefined,
+    transition: (theme) =>
+      theme.transitions.create('transform', {
+        easing: theme.transitions.easing.sharp,
+        duration: theme.transitions.duration.standard,
+      }),
+  };
+}
 
 type FlowCanvasProps = {
   instanceId: string;
@@ -133,6 +158,7 @@ const FlowCanvas = memo(function FlowCanvas({
   const { setEdges, setNodes } = useReactFlow<ElkNodeType>();
   // The minimap takes up too much of a phone-sized canvas to be worth it.
   const isSmallScreen = useMediaQuery((theme) => theme.breakpoints.down('sm'));
+  const scenarioPanelOpen = useReactiveVar(scenarioPanelVar) !== null;
   const readOnly = useIsEditorReadOnly();
   const createEdge = useCreateEdge();
   const [isConnecting, setIsConnecting] = useState(false);
@@ -282,7 +308,8 @@ const FlowCanvas = memo(function FlowCanvas({
       forceColorMode="light"
     >
       <Background color="#f0f0f0" />
-      <Controls>
+      {/* Moved clear of the scenario panel, which takes the left edge under the nav. */}
+      <Controls style={scenarioPanelOpen && !isSmallScreen ? { left: 372 } : undefined}>
         <NodeDisplaySettingsMenu onResetLayout={onResetLayout} />
       </Controls>
       {!isSmallScreen && <MiniMap nodeStrokeWidth={3} />}
@@ -566,11 +593,16 @@ function FlowEditor(props: {
     [highlightedNodeIds, inspectedNodeId, handleSnippedNodeClick, pickMode.dimmedNodeIds]
   );
 
-  // The wizard takes the right edge of the canvas, where the details drawer opens.
+  // The node details drawer and the action wizard both take the right edge of
+  // the canvas, so only one of them is open at a time. The scenario panel sits
+  // under the main nav on the left and stays open beside either.
   const wizardOpen = useReactiveVar(actionWizardVar).open;
   useEffect(() => {
-    if (wizardOpen) inspectNode(null, 'user');
+    if (!wizardOpen) return;
+    inspectNode(null, 'user');
   }, [wizardOpen, inspectNode]);
+  // The scenario panel belongs to this view; don't let it reopen by itself on return.
+  useEffect(() => closeScenarioPanel, []);
 
   const { pick: pickNode } = pickMode;
   const handleCanvasNodeClick = useCallback(
@@ -653,20 +685,7 @@ function FlowEditor(props: {
                     onClick: () => {
                       if (overlayOpen) setOverlay(null);
                     },
-                    sx: {
-                      width: DRAWER_WIDTH,
-                      maxWidth: 'none',
-                      boxShadow: 10,
-                      cursor: overlayOpen ? 'pointer' : 'default',
-                      transform: overlayOpen
-                        ? `translateX(-${OVERLAY_DRAWER_WIDTH - DRAWER_WIDTH + PANEL_PEEK_WIDTH}px) !important`
-                        : undefined,
-                      transition: (theme) =>
-                        theme.transitions.create('transform', {
-                          easing: theme.transitions.easing.sharp,
-                          duration: theme.transitions.duration.standard,
-                        }),
-                    },
+                    sx: basePanelPaperSx(overlayOpen),
                   },
                 }}
               >
