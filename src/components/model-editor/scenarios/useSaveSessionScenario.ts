@@ -25,6 +25,9 @@ import { type Value, effectiveValues, sameValue } from './values';
 
 type Scenario = EditorScenarioFieldsFragment;
 
+/** The queries behind the output preview: a node's output, and an action's impact on a node. */
+const OUTPUT_PREVIEW_QUERIES: ReadonlySet<string> = new Set(['NodeOutputData', 'ActionNodeImpact']);
+
 /**
  * The session's unsaved changes: the scenario they were made on top of, and
  * the parameters they change. They come from trying things out on the graph.
@@ -75,6 +78,16 @@ export function useUnsavedActions() {
   const client = useApolloClient();
   const editorContext = useEditorApolloContext();
   const { createScenario, updateScenario, setParameter } = useScenarioMutations();
+
+  /** Fetch again the computed outputs that are on screen, such as the output preview's. */
+  function refetchOutputPreviews(): void {
+    // Only the ones in use: Apollo warns about a name that no query has.
+    const include = [...client.getObservableQueries('active')]
+      .map((query) => query.queryName)
+      .filter((name) => name !== undefined)
+      .filter((name) => OUTPUT_PREVIEW_QUERIES.has(name));
+    if (include.length > 0) void client.refetchQueries({ include });
+  }
 
   /** The values the session computes with now, its own changes included. */
   async function readSession(): Promise<Map<string, Value | null>> {
@@ -206,10 +219,14 @@ export function useUnsavedActions() {
           stringValue: typeof value === 'string' ? value : undefined,
         },
         context: editorContext,
-        refetchQueries: ['EditorScenarios', 'EditorSessionValues', 'NodeGraph'],
-        awaitRefetchQueries: true,
       });
       if (!result.data?.setParameter.ok) throw new Error('The session did not take the value');
+      // Not awaited: computing the outputs can be slow, and the edited row is
+      // disabled until this function is done.
+      refetchOutputPreviews();
+      await client.refetchQueries({
+        include: ['EditorScenarios', 'EditorSessionValues', 'NodeGraph'],
+      });
     },
 
     /** Store every unsaved change in the scenario. */

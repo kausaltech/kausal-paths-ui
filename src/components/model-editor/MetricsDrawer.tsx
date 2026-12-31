@@ -24,6 +24,7 @@ import DimensionalNodeVisualisation from '../general/DimensionalNodeVisualisatio
 import type { DimensionalMetric } from './dimensional-metric';
 import { useActionImpact } from './metric-viewer/useActionImpact';
 import { useNodeMetric } from './metric-viewer/useNodeMetric';
+import { useGraphScenario } from './scenarios/useGraphScenario';
 
 const MetricDataViewer = lazy(() => import('./metric-viewer/MetricDataViewer'));
 
@@ -62,6 +63,10 @@ function MetricSection({
   yearRange: YearRange;
 }) {
   const t = useTranslations('model-editor');
+  // The scenario the figures are computed from. Only the session's changes are
+  // in the figures; unsaved edits kept in the scenario panel are not.
+  const { graphScenario, unsaved } = useGraphScenario();
+  const modified = (unsaved?.session?.parameterIds.length ?? 0) > 0;
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
       <Typography variant="subtitle2" sx={{ mb: 0.5, flexShrink: 0 }}>
@@ -93,6 +98,16 @@ function MetricSection({
           startYear={yearRange.startYear}
           endYear={yearRange.endYear}
           withTools={false}
+          // Without a scenario the graph uses its own label, "Scenario forecast".
+          forecastTitle={
+            graphScenario
+              ? t('metric-scenario-forecast', {
+                  scenario: modified
+                    ? t('scenarios-session-modified-name', { name: graphScenario.name })
+                    : graphScenario.name,
+                })
+              : undefined
+          }
         />
       ) : (
         <Typography
@@ -191,6 +206,11 @@ export default function MetricsDrawer({
   }, [portMetrics, action, site?.minYear, site?.maxYear]);
 
   const hasContent = action != null || portMetrics.length > 0;
+  // Fetched again, say after a scenario edit, while the previous figures stay on screen.
+  const updating =
+    (loading && hasContent) ||
+    (impact.loading && impact.rawMetric != null) ||
+    (effectImpact.loading && effectImpact.rawMetric != null);
   const targetName =
     outcomeNodes.find((n) => n.id === effectiveTargetId)?.name ?? effectiveTargetId;
 
@@ -229,6 +249,27 @@ export default function MetricsDrawer({
             nodeName: nodeName ? `: ${nodeName}` : '',
           })}
         </Typography>
+        {/* Always mounted, so that screen readers announce the text when it appears. */}
+        <Box
+          role="status"
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 0.75,
+            ml: 'auto',
+            pl: 1.5,
+            pr: 1,
+            flexShrink: 0,
+            color: 'text.secondary',
+          }}
+        >
+          {updating && (
+            <>
+              <CircularProgress size={12} color="inherit" aria-hidden />
+              <Typography sx={{ fontSize: 12 }}>{t('metric-updating')}</Typography>
+            </>
+          )}
+        </Box>
         <IconButton size="small" onClick={onClose}>
           <X size={20} />
         </IconButton>
