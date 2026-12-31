@@ -672,6 +672,7 @@
   "scenarios-roles-taken-hint": "Each role can be held by one scenario only.",
   "scenarios-start-from": "Start from",
   "scenarios-start-from-copy": "Copy of “{name}”",
+  "scenarios-start-from-default": "Default scenario ({name})",
   "scenarios-start-from-hint": "The new scenario starts with the same actions and parameter values.",
   "scenarios-visible-to-visitors": "Visible to visitors",
   "scenarios-action-parameter-count": "{count, plural, one {# parameter} other {# parameters}}",

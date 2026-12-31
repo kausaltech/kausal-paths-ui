@@ -636,6 +636,7 @@
   "scenarios-roles-taken-hint": "Jede Rolle kann nur ein Szenario haben.",
   "scenarios-start-from": "Ausgangspunkt",
   "scenarios-start-from-copy": "Kopie von „{name}“",
+  "scenarios-start-from-default": "Standardszenario ({name})",
   "scenarios-start-from-hint": "Das neue Szenario beginnt mit denselben Maßnahmen und Parameterwerten.",
   "scenarios-visible-to-visitors": "Für Besucher sichtbar",
   "scenarios-action-parameter-count": "{count, plural, one {# Parameter} other {# Parameter}}",

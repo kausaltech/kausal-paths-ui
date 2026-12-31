@@ -619,7 +619,7 @@ function NewScenario({
           >
             {defaultScenario && (
               <MenuItem value={defaultScenario.uuid} sx={{ fontSize: 13 }}>
-                {t('scenarios-role-default')}
+                {t('scenarios-start-from-default', { name: defaultScenario.name })}
               </MenuItem>
             )}
             {source && (
