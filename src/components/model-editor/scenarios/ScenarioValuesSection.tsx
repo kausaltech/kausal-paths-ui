@@ -39,6 +39,7 @@ import { type UnsavedChanges, sessionOnlyIds, useUnsavedActions } from './useSav
 import {
   ENABLED,
   type Parameter,
+  VALUE_SOURCE_SHOWN,
   type Value,
   effectiveValues,
   enabledParameterId,
@@ -56,10 +57,22 @@ type Action = EditorScenarioValuesQuery['instance']['model']['actions'][number];
  */
 type Commit = (parameterId: string, change: ValueChange, onGraph: boolean) => void;
 
-/** A row of the narrow panel: the name, which may wrap, then a switch and the row's label. */
+/**
+ * Off for now: a row with an unsaved change is tinted and shows the stored
+ * value, but has no menu of its own to save or discard that one change. The
+ * panel's footer does both for the whole scenario. See `UnsavedLabel`.
+ */
+const UNSAVED_MENU_SHOWN: boolean = false;
+
+/**
+ * A row of the narrow panel: the name, which may wrap, then a switch and the
+ * row's label. The label's column only exists on a row that has one.
+ */
 const rowSx = {
   display: 'grid',
-  gridTemplateColumns: 'minmax(0, 1fr) auto auto',
+  gridTemplateColumns: 'minmax(0, 1fr) auto',
+  gridAutoFlow: 'column',
+  gridAutoColumns: 'auto',
   alignItems: 'center',
   columnGap: 1,
   minHeight: 36,
@@ -67,10 +80,18 @@ const rowSx = {
 
 /** A row whose widget is an input: the name takes a line of its own above it. */
 const stackedRowSx = {
-  gridTemplateColumns: 'minmax(0, 1fr) auto',
-  gridTemplateAreas: '"name name" "widget label"',
   rowGap: 0.5,
   py: 0.75,
+} as const;
+
+const stackedAreasSx = {
+  gridTemplateColumns: 'minmax(0, 1fr) auto',
+  gridTemplateAreas: '"name name" "widget label"',
+} as const;
+
+const stackedAreasNoLabelSx = {
+  gridTemplateColumns: 'minmax(0, 1fr)',
+  gridTemplateAreas: '"name" "widget"',
 } as const;
 
 /** A row with an unsaved change: the tint the editor keeps for unsaved state. */
@@ -443,9 +464,16 @@ function ParameterRow({
 
   // A switch fits beside the name; any other widget needs the row's width.
   const stacked = shown.__typename !== 'BoolParameterType';
+  const hasLabel = isUnsaved ? UNSAVED_MENU_SHOWN : VALUE_SOURCE_SHOWN;
 
   return (
-    <Box sx={{ ...(isUnsaved ? unsavedRowSx : rowSx), ...(stacked ? stackedRowSx : null) }}>
+    <Box
+      sx={{
+        ...(isUnsaved ? unsavedRowSx : rowSx),
+        ...(stacked && stackedRowSx),
+        ...(stacked && (hasLabel ? stackedAreasSx : stackedAreasNoLabelSx)),
+      }}
+    >
       <Box sx={{ minWidth: 0, gridArea: stacked ? 'name' : undefined }}>
         <Typography sx={{ fontSize: 12 }} title={param.description ?? undefined}>
           {label}
@@ -473,25 +501,27 @@ function ParameterRow({
       >
         {widget}
       </Box>
-      <Box sx={{ ...labelCellSx, gridArea: stacked ? 'label' : undefined }}>
-        {isUnsaved && unsaved ? (
-          <UnsavedLabel
-            readOnly={readOnly}
-            busy={busy}
-            onSave={() => unsaved.resolve(param.id, 'save')}
-            onDiscard={() => unsaved.resolve(param.id, 'discard')}
-          />
-        ) : (
-          <ValueLabel
-            overridden={overridden}
-            valueText={valueText(param, value)}
-            fallback="model"
-            fallbackText={modelValue === null ? undefined : valueText(param, modelValue)}
-            disabled={disabled}
-            onFollowFallback={() => commit(param.id, { reset: true }, false)}
-          />
-        )}
-      </Box>
+      {hasLabel && (
+        <Box sx={{ ...labelCellSx, gridArea: stacked ? 'label' : undefined }}>
+          {isUnsaved && unsaved ? (
+            <UnsavedLabel
+              readOnly={readOnly}
+              busy={busy}
+              onSave={() => unsaved.resolve(param.id, 'save')}
+              onDiscard={() => unsaved.resolve(param.id, 'discard')}
+            />
+          ) : (
+            <ValueLabel
+              overridden={overridden}
+              valueText={valueText(param, value)}
+              fallback="model"
+              fallbackText={modelValue === null ? undefined : valueText(param, modelValue)}
+              disabled={disabled}
+              onFollowFallback={() => commit(param.id, { reset: true }, false)}
+            />
+          )}
+        </Box>
+      )}
     </Box>
   );
 }
@@ -528,6 +558,7 @@ function ActionCard({
     userExpanded ?? ownParameters.some((param) => unsaved?.entries.has(param.id) ?? false);
   const entry = unsaved?.entries.get(enabledId);
   const isUnsaved = entry !== undefined;
+  const hasLabel = isUnsaved ? UNSAVED_MENU_SHOWN : VALUE_SOURCE_SHOWN;
   const enabled =
     entry && !entry.reset && typeof entry.value === 'boolean' ? entry.value : action.isEnabled;
   const busy = busyId === enabledId;
@@ -607,7 +638,7 @@ function ActionCard({
             slotProps={{ input: { 'aria-label': action.name } }}
           />
         </Box>
-        {isUnsaved && unsaved ? (
+        {!hasLabel ? null : isUnsaved && unsaved ? (
           <UnsavedLabel
             readOnly={readOnly}
             busy={busy}
@@ -702,8 +733,8 @@ type Props = {
  *
  * Nothing here is stored as it is edited. An edit becomes an unsaved change:
  * its row is tinted and shows the new value with the stored one beside it,
- * until it is saved or discarded, from the row's own label or for the whole
- * scenario. The session's changes, made on the graph, are shown the same way.
+ * until it is saved or discarded, for the whole scenario or (when shown) from
+ * the row's own label. The session's changes, made on the graph, are shown the same way.
  */
 export default function ScenarioValuesSection({ unsaved: changes, readOnly, onError }: Props) {
   const t = useTranslations('model-editor');
@@ -837,12 +868,36 @@ export default function ScenarioValuesSection({ unsaved: changes, readOnly, onEr
     },
   ].filter((section) => section.actions.length > 0);
 
+  // Explains the labels the list can show, by the names they have there; see `ValueLabel`.
+  const hasActionParameters = actions.some((action) =>
+    action.parameters.some((param) => param.nodeRelativeId !== ENABLED)
+  );
+  const labelHelp = [
+    t('scenarios-value-help-scenario', { label: t('scenarios-value-scenario') }),
+    ...(scenario.isDefault
+      ? []
+      : [
+          t('scenarios-value-help-setting', {
+            label: t('scenarios-value-scenario-setting'),
+            setting: t('scenarios-actions-on-by-default'),
+          }),
+        ]),
+    ...(scenario.isDefault || hasActionParameters
+      ? [t('scenarios-value-help-model', { label: t('scenarios-value-model') })]
+      : []),
+  ];
+
   return (
     <>
       <SectionTitle>{t('scenarios-actions')}</SectionTitle>
       {actions.length === 0 && (
         <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
           {t('scenarios-actions-none')}
+        </Typography>
+      )}
+      {VALUE_SOURCE_SHOWN && actions.length > 0 && (
+        <Typography sx={{ fontSize: 11, color: 'text.secondary', mt: -1.5 }}>
+          {labelHelp.join(' ')}
         </Typography>
       )}
       {sections.map((section) => (

@@ -49,6 +49,7 @@ import {
 import { useGraphScenario } from './useGraphScenario';
 import { type UnsavedChanges, unsavedCount, useUnsavedActions } from './useSaveSessionScenario';
 import { useScenarioMutations } from './useScenarioMutations';
+import { VALUE_SOURCE_SHOWN } from './values';
 
 type Scenario = EditorScenarioFieldsFragment;
 
@@ -380,7 +381,7 @@ function ExistingScenario({
           </Typography>
         </Box>
         {/* The default scenario's actions take their own declared state; the backend refuses the flag there. */}
-        {!scenario.isDefault && (
+        {VALUE_SOURCE_SHOWN && !scenario.isDefault && (
           <PropertyField
             changed={properties.allActionsEnabled !== undefined}
             stored={valueText(null, scenario.allActionsEnabled)}

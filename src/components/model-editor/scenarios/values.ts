@@ -9,6 +9,14 @@ export type ModelValues = {
   actions: readonly { id: string; isEnabled: boolean; parameters: readonly Parameter[] }[];
 };
 
+/**
+ * Off for now, so that a scenario reads as setting all its values: rows do not
+ * say whether the scenario sets a value or follows its fallback and offer no
+ * way back to the fallback, and the setting for the actions a scenario does not
+ * name (`allActionsEnabled`) is hidden. The backend still has the fallbacks.
+ */
+export const VALUE_SOURCE_SHOWN: boolean = false;
+
 /** Local id of the parameter every action has for its on/off switch. */
 export const ENABLED = 'enabled';
 
