@@ -616,6 +616,7 @@
   "scenarios-role-default": "Standardszenario",
   "scenarios-role-progress-tracking": "Fortschrittsverfolgung",
   "scenarios-title": "Szenarien",
+  "scenarios-selector-label": "Szenario:",
   "scenarios-actions-on-by-default": "Maßnahmen sind aktiv, sofern nicht deaktiviert",
   "scenarios-actions-on-by-default-desc": "Jede Maßnahme ist in diesem Szenario aktiv, sofern sie hier nicht deaktiviert wird.",
   "scenarios-activate-failed": "Das Szenario konnte nicht gewechselt werden",

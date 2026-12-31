@@ -662,7 +662,7 @@ export default function ScenarioValuesSection({ unsaved: changes, readOnly, onEr
   const { scenario, draft, session } = changes;
   const { saveOne, discardOne, setSessionValue } = useUnsavedActions();
   const [busyId, setBusyId] = useState<string | null>(null);
-  // Served from the cache the scenario menu keeps current.
+  // Served from the cache the scenario selector keeps current.
   const { data: scenarioList } = useQuery(GET_EDITOR_SCENARIOS, { context: editorContext });
   const { data, error, refetch } = useQuery(GET_SCENARIO_VALUES, {
     variables: { scenario: scenario.id },

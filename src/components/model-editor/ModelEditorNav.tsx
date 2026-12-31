@@ -61,7 +61,7 @@ import { useIsDatasetContributor } from './editorAccess';
 import { getModelEditorBase } from './paths';
 import { editorPreviewModeVar, nodeGraphOverridesVar, nodeStatusVar } from './queries';
 import ScenarioDetailsPanel from './scenarios/ScenarioDetailsPanel';
-import ScenarioMenu from './scenarios/ScenarioMenu';
+import ScenarioSelector from './scenarios/ScenarioSelector';
 import { closeScenarioPanel, scenarioPanelVar } from './scenarios/state';
 import { useEditorPublishState } from './useEditorPublishState';
 
@@ -382,6 +382,8 @@ export default function ModelEditorNav() {
 
         <Box sx={{ display: 'flex', alignItems: 'stretch' }}>
           {!isContributor && <PreviewModeToggle />}
+          {/* Describes the values computed on the graph, so only on the Nodes view. */}
+          {mode === 'nodes' && <ModelStatusIndicator />}
           <Divider orientation="vertical" flexItem sx={{ ml: 'auto' }} />
           <Button
             size="small"
@@ -395,20 +397,9 @@ export default function ModelEditorNav() {
           </Button>
         </Box>
 
-        {/* Computation context for the node graph: the active scenario and the
-          model-wide fault status. Both describe the computed values shown on
-          the graph, so the row only appears on the Nodes view. */}
-        {mode === 'nodes' && (
-          <>
-            <Divider />
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, pl: 1.5, py: 0.5 }}>
-              <ScenarioMenu />
-              <Box sx={{ ml: 'auto', flexShrink: 0 }}>
-                <ModelStatusIndicator />
-              </Box>
-            </Box>
-          </>
-        )}
+        {/* The computed values on the graph depend on the active scenario, so
+          the selector only appears on the Nodes view. */}
+        {mode === 'nodes' && <ScenarioSelector />}
 
         {mode !== null && !scenarioPanelOpen && (
           <>

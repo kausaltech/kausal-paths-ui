@@ -7,7 +7,7 @@ import type { Value } from './values';
  * One of `ACTIVE_SCENARIO`, `NEW_SCENARIO` or a `newFromUnsaved` value.
  *
  * Lives in a reactive var because the nav, which holds the panel and the
- * scenario menu, is rendered by the editor shell outside the graph's component
+ * scenario selector, is rendered by the editor shell outside the graph's component
  * tree, and the graph view closes the panel when it is left.
  */
 export const scenarioPanelVar = makeVar<string | null>(null);
@@ -22,7 +22,7 @@ export function closeScenarioPanel(): void {
 
 /**
  * The panel shows the scenario the graph is computed from. That is the only
- * scenario it edits: choosing another one in the menu activates it first.
+ * scenario it edits: choosing another one in the selector activates it first.
  */
 export const ACTIVE_SCENARIO = 'active';
 
@@ -75,7 +75,7 @@ const EMPTY_DRAFT: ScenarioDraft = { properties: {}, values: {} };
 
 /**
  * Unsaved panel edits, by scenario UUID. Kept outside the panel so that they
- * survive closing it and show on the scenario in the menu. They live in
+ * survive closing it and show on the scenario in the selector. They live in
  * this browser tab only and are gone on reload.
  */
 export const scenarioDraftsVar = makeVar<Record<string, ScenarioDraft>>({});

@@ -611,6 +611,7 @@
   "scenarios-role-default": "Oletusskenaario",
   "scenarios-role-progress-tracking": "Edistymisen seuranta",
   "scenarios-title": "Skenaariot",
+  "scenarios-selector-label": "Skenaario:",
   "scenarios-actions-on-by-default": "Toimenpiteet ovat päällä, ellei niitä kytketä pois",
   "scenarios-actions-on-by-default-desc": "Jokainen toimenpide on tässä skenaariossa päällä, ellei sitä kytketä tässä pois.",
   "scenarios-activate-failed": "Skenaarion vaihtaminen epäonnistui",

@@ -21,7 +21,7 @@ type Step = () => Promise<void>;
 
 /**
  * Guards the steps that take another scenario onto the graph: choosing one in
- * the menu, adding a new one, duplicating. The session holds unsaved changes
+ * the selector, adding a new one, duplicating. The session holds unsaved changes
  * for one scenario at a time, so they are saved or discarded before the step
  * runs; the user is asked which.
  *

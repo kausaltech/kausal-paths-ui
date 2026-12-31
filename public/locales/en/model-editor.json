@@ -652,6 +652,7 @@
   "scenarios-role-default": "Default scenario",
   "scenarios-role-progress-tracking": "Progress tracking",
   "scenarios-title": "Scenarios",
+  "scenarios-selector-label": "Scenario:",
   "scenarios-actions-on-by-default": "Actions are on unless switched off",
   "scenarios-actions-on-by-default-desc": "Every action is switched on in this scenario unless it is switched off here.",
   "scenarios-activate-failed": "Could not switch the scenario",
