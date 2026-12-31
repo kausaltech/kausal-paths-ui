@@ -574,6 +574,7 @@
   "nodes-port-unit-from-dataset": "{unit} (aus Datensatz)",
   "nodes-port-unit-hint": "z. B. kt/a",
   "nodes-port-unrestricted": "uneingeschränkt",
+  "nodes-problem-affects": "Betrifft {count, plural, one {# weiteren Knoten} other {# weitere Knoten}}",
   "nodes-problem-no-detail": "Keine weiteren Details verfügbar.",
   "nodes-problem-phase-compute": "Berechnung",
   "nodes-problem-phase-init": "Initialisierung",

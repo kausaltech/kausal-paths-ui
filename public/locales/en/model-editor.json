@@ -610,6 +610,7 @@
   "nodes-port-unit-from-dataset": "{unit} (from dataset)",
   "nodes-port-unit-hint": "e.g. kt/a",
   "nodes-port-unrestricted": "unrestricted",
+  "nodes-problem-affects": "Affects {count, plural, one {# other node} other {# other nodes}}",
   "nodes-problem-no-detail": "No further detail available.",
   "nodes-problem-phase-compute": "Calculation",
   "nodes-problem-phase-init": "Setup",
