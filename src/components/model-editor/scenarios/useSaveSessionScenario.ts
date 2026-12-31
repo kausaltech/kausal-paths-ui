@@ -73,6 +73,7 @@ export function unsavedCount(unsaved: UnsavedChanges): number {
  * write per changed value. It is not atomic. Each save returns `notStored`:
  * the parameters whose value the scenario does not compute with afterwards,
  * whether because a write failed or because the backend dropped the value.
+ * Those changes stay unsaved, so that they can be tried again.
  */
 export function useUnsavedActions() {
   const client = useApolloClient();
@@ -127,13 +128,13 @@ export function useUnsavedActions() {
   /**
    * Write value changes onto a scenario, then compare what it computes with:
    * a write that succeeds can still be dropped by the backend (a value equal
-   * to the parameter's own default). Returns the ids written and those not stored.
+   * to the parameter's own default). Returns the ids stored and those not stored.
    */
   async function write(
     target: { uuid: string; id: string },
     changes: Map<string, ValueChange>,
     expected: readonly string[]
-  ): Promise<{ written: string[]; notStored: string[] }> {
+  ): Promise<{ stored: string[]; notStored: string[] }> {
     // A change that could not be collected was never written.
     const notStored = expected.filter((parameterId) => !changes.has(parameterId));
     const written: string[] = [];
@@ -157,14 +158,14 @@ export function useUnsavedActions() {
         fetchPolicy: 'no-cache',
       });
       if (!saved.data) throw new Error('Could not read the values of the scenario');
-      const stored = effectiveValues(saved.data.instance.model);
+      const current = effectiveValues(saved.data.instance.model);
       for (const parameterId of valuesWritten) {
         const change = changes.get(parameterId);
         if (change === undefined || !('value' in change)) continue;
-        if (!sameValue(stored.get(parameterId) ?? null, change.value)) notStored.push(parameterId);
+        if (!sameValue(current.get(parameterId) ?? null, change.value)) notStored.push(parameterId);
       }
     }
-    return { written, notStored };
+    return { stored: written.filter((id) => !notStored.includes(id)), notStored };
   }
 
   /** Drop the session's changes and go back to the scenario they were made on. */
@@ -178,6 +179,23 @@ export function useUnsavedActions() {
       refetchQueries: 'active',
       awaitRefetchQueries: true,
     });
+  }
+
+  /** After a save: drop the session's changes, except the ones that were not stored. */
+  async function dropStoredFromSession(
+    session: SessionScenario,
+    notStored: readonly string[]
+  ): Promise<void> {
+    const toDrop = session.parameterIds.filter((id) => !notStored.includes(id));
+    if (toDrop.length === session.parameterIds.length) {
+      await dropSession(session);
+      return;
+    }
+    // One by one: the session stays on its scenario as long as it has a change left.
+    for (const id of toDrop) {
+      await client.mutate({ mutation: RESET_SESSION, variables: { id }, context: editorContext });
+    }
+    await client.refetchQueries({ include: 'active' });
   }
 
   /**
@@ -229,7 +247,7 @@ export function useUnsavedActions() {
       });
     },
 
-    /** Store every unsaved change in the scenario. */
+    /** Store every unsaved change in the scenario. One that is not stored stays unsaved. */
     async save(this: void, unsaved: UnsavedChanges): Promise<{ notStored: string[] }> {
       const { scenario, draft, session } = unsaved;
       // Read the session first: if this fails, nothing has been written.
@@ -240,11 +258,9 @@ export function useUnsavedActions() {
         clearDraftProperties(scenario.uuid);
       }
       const expected = [...sessionOnlyIds(unsaved), ...Object.keys(draft.values)];
-      const { written, notStored } = await write(scenario, changes, expected);
-      // A panel edit that could not be written stays unsaved, to be tried again.
-      for (const parameterId of written) setDraftValue(scenario.uuid, parameterId, undefined);
-      // The session's changes are in the scenario now; it shows the scenario as stored.
-      if (session) await dropSession(session);
+      const { stored, notStored } = await write(scenario, changes, expected);
+      for (const parameterId of stored) setDraftValue(scenario.uuid, parameterId, undefined);
+      if (session) await dropStoredFromSession(session, notStored);
       else await client.refetchQueries({ include: 'active' });
       return { notStored };
     },
@@ -293,6 +309,8 @@ export function useUnsavedActions() {
      * copy of it with the changes written on top. This leaves the original and
      * its unsaved changes as they are; the caller moves on to the new scenario.
      * Unsaved properties are not carried over; the new scenario gets its own.
+     * A change that was not stored becomes an unsaved change of the new scenario,
+     * as the caller drops the original's.
      */
     async saveAsNew(
       this: void,
@@ -304,6 +322,10 @@ export function useUnsavedActions() {
       const created = await createScenario({ ...input, copyFrom: unsaved.scenario.uuid });
       const expected = [...sessionOnlyIds(unsaved), ...Object.keys(unsaved.draft.values)];
       const { notStored } = await write(created, changes, expected);
+      for (const parameterId of notStored) {
+        const change = changes.get(parameterId);
+        if (change) setDraftValue(created.uuid, parameterId, change);
+      }
       return { uuid: created.uuid, id: created.id, notStored };
     },
 
@@ -356,11 +378,15 @@ export function useUnsavedActions() {
         },
       };
       const changes = await collect(only);
-      const { written, notStored } = await write(scenario, changes, [parameterId]);
-      for (const id of written) setDraftValue(scenario.uuid, id, undefined);
-      if (session?.parameterIds.includes(parameterId)) await dropSessionOne(session, parameterId);
-      else await client.refetchQueries({ include: 'active' });
-      return { stored: notStored.length === 0 };
+      const { notStored } = await write(scenario, changes, [parameterId]);
+      const stored = notStored.length === 0;
+      if (stored) setDraftValue(scenario.uuid, parameterId, undefined);
+      if (stored && session?.parameterIds.includes(parameterId)) {
+        await dropSessionOne(session, parameterId);
+      } else {
+        await client.refetchQueries({ include: 'active' });
+      }
+      return { stored };
     },
 
     /** Drop one unsaved value change: the panel's edit if there is one, else the session's. */

@@ -294,8 +294,7 @@ export default function ScenarioSaveFooter({ unsaved, readOnly, children }: Prop
       .finally(() => setBusy(null));
   };
 
-  // A message outlives the changes it is about: a save can end with nothing
-  // unsaved and still have something to report.
+  // A message outlives the changes it is about.
   if (readOnly && count === 0 && !message) return null;
 
   return (
